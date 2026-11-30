@@ -437,7 +437,7 @@ body.att-only .wrap > div:first-of-type { display: none !important; }
       <div class="tablewrap">
         <table>
           <thead><tr>
-            <th>Employee</th><th>Week</th><th>Days Present</th><th>Basic Hours</th><th>Hours Worked</th><th>Week Off Work</th><th>Extra Hours</th>
+            <th>Employee</th><th>Week</th><th>Days Present</th><th>Basic Hours</th><th>Hours Worked</th><th>Week Off Work</th><th>OT</th>
           </tr></thead>
           <tbody id="otWeekBody"></tbody>
         </table>
@@ -1910,21 +1910,27 @@ function renderOvertime(){
     const isOff = (st === "WO" || st === "HLD" || st === "POW");
     const ws = weekStart(d);
     const key = name + "|" + ws.getTime() + "|" + k;
-    const o = chunks[key] = chunks[key] || { name, ws, mk: k, ts: d.getFullYear()*12 + d.getMonth(), days: 0, offHrs: 0, worked: 0, used: 0, ms: new Date(d.getFullYear(), d.getMonth(), 1), me: new Date(d.getFullYear(), d.getMonth() + 1, 0) };
+     const o = chunks[key] = chunks[key] || { name, ws, mk: k, ts: d.getFullYear()*12 + d.getMonth(), days: 0, offHrs: 0, worked: 0, used: 0, ot: 0, ms: new Date(d.getFullYear(), d.getMonth(), 1), me: new Date(d.getFullYear(), d.getMonth() + 1, 0) };
     if(worked > 0){
       o.worked += worked;
-      if(isOff){ o.offHrs += worked; } else { o.days++; }
+      if(isOff){
+        o.offHrs += worked;
+        o.ot += worked;                          // WO/Holiday par kaam = poora OT
+      } else {
+        o.days++;
+        o.ot += Math.max(worked - BASIC_HOURS, 0); // roz 8 hr ke upar ka hissa
+      }
     }
     o.used += used;
   });
 
   const list = Object.values(chunks).map(o => {
     o.basic = o.days * BASIC_HOURS;
-    o.extra = Math.max((o.worked - o.offHrs) - o.basic, 0) + o.offHrs;
+    o.extra = o.ot;
     return o;
   });
 
-  const wrows = list.filter(o => o.extra > 0)
+  const wrows = list.filter(o => o.worked > 0)
     .sort((a,b) => (b.ws - a.ws) || a.name.localeCompare(b.name));
   const wb = document.getElementById("otWeekBody");
   wb.innerHTML = wrows.length ? "" : `<tr><td colspan="7"><div class="empty"><b>No overtime records</b></div></td></tr>`;
