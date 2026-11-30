@@ -1961,7 +1961,7 @@ function renderOvertime(){
     .sort((a,b) => (b.ts - a.ts) || a.name.localeCompare(b.name));
 
   const mb = document.getElementById("otMonthBody");
-mb.innerHTML = mrows.length ? "" : `<tr><td colspan="5">div class="empty"><b>No overtime records</b></div></td></tr>`;
+mb.innerHTML = mrows.length ? "" : `<tr><td colspan="5"><div class="empty"><b>No overtime records</b></div></td></tr>`;
   let totExtra = 0, totLeave = 0, totPay = 0;
   mrows.forEach(o => {
     const mins = Math.round(o.extra * 60);
