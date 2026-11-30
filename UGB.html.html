@@ -1932,7 +1932,7 @@ function renderOvertime(){
   });
 
   const wrows = list.filter(o => o.worked > 0)
-    .sort((a,b) => (b.ws - a.ws) || a.name.localeCompare(b.name));
+  .sort((a,b) => (a.ws - b.ws) || a.name.localeCompare(b.name));
   const wb = document.getElementById("otWeekBody");
   wb.innerHTML = wrows.length ? "" : `<tr><td colspan="7"><div class="empty"><b>No overtime records</b></div></td></tr>`;
   wrows.forEach(o => {
@@ -1984,7 +1984,7 @@ mb.innerHTML = mrows.length ? "" : `<tr><td colspan="5"><div class="empty"><b>No
 
   document.getElementById("otCards").innerHTML = `
     <div class="card"><div class="eyebrow">Employees</div><div class="num blue">${mrows.length ? new Set(mrows.map(o=>o.name)).size : 0}</div></div>
-    <div class="card"><div class="eyebrow">Extra Hours</div><div class="num green">${fmtDur(totExtra)}</div></div>
+    <div class="card"><div class="eyebrow">Overtime</div><div class="num green">${fmtDur(totExtra)}</div></div>
     <div class="card"><div class="eyebrow">Earned Leave</div><div class="num amber">${totLeave || "–"}</div></div>
 
   `;
