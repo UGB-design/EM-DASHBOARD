@@ -960,6 +960,10 @@ body.body-modal-lock{overflow:hidden}
           <span class="sb-label">Delegation</span>
           <span class="sb-count" id="badgeDelegation" style="display:none">0</span>
         </button>
+        <button class="sb-item" data-tab="overtime" onclick="switchTab('overtime',this)">
+  <span class="sb-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 3"></path></svg></span>
+  <span class="sb-label">Attendance Overtime</span>
+</button>
         <button class="sb-item" data-tab="scores" onclick="switchTab('scores',this)">
           <span class="sb-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"></path><path d="M7 15l4-6 4 3 5-8"></path></svg></span>
           <span class="sb-label">Scores</span>
@@ -1339,7 +1343,12 @@ body.body-modal-lock{overflow:hidden}
           </table>
       </div>
     </div>
-  
+  <!-- ATTENDANCE OVERTIME TAB (embedded) -->
+<div class="tab-content" id="tab-overtime">
+  <div class="leave-iframe-wrap" style="height:calc(100vh - 100px);min-height:600px;margin-top:12px">
+    <iframe id="overtimeIframe" data-src="https://ugb-design.github.io/EM-DASHBOARD/UGB.html.html" title="Attendance Overtime"></iframe>
+  </div>
+</div>
     <!-- LEAVE MANAGEMENT TAB (embedded) -->
     <div class="tab-content" id="tab-leave">
       <div class="leave-iframe-wrap">
@@ -4277,6 +4286,35 @@ function toggleSidebar() {
       wrap.classList.remove('open');
     }
   });  
+    function setupOvertimeView() {
+  var ifr = document.getElementById('overtimeIframe');
+  if (!ifr) return;
+  var tries = 0;
+  var hideRe = /^(pending approvals|leave balance|deduction\s*&\s*salary slip|all leave requests|attendance)(\s*\d+)?$/i;
+  var timer = setInterval(function() {
+    tries++;
+    if (tries > 40) { clearInterval(timer); return; }
+    try {
+      var doc = ifr.contentDocument || ifr.contentWindow.document;
+      if (!doc || !doc.body) return;
+      var els = doc.querySelectorAll('button, a, li, div, span');
+      var otBtn = null, hideList = [];
+      for (var i = 0; i < els.length; i++) {
+        var el = els[i];
+        if (el.children.length > 1) continue;
+        var txt = (el.textContent || '').replace(/\s+/g, ' ').trim();
+        if (!txt) continue;
+        if (/^overtime$/i.test(txt)) { otBtn = otBtn || el; }
+        else if (hideRe.test(txt)) { hideList.push(el.closest('button') || el); }
+      }
+      if (otBtn) {
+        hideList.forEach(function(h) { h.style.display = 'none'; });
+        otBtn.click();
+        clearInterval(timer);
+      }
+    } catch (e) { }
+  }, 500);
+}
  // ── Tab switch ────────────────────────────────────────────────────────────────
    function switchTab(name, el) {
     clearGlobalSearch();
@@ -4291,6 +4329,13 @@ function toggleSidebar() {
     var hc = document.getElementById('headerControls');
     var contentEl = document.querySelector('.content');
     var greetEl = document.getElementById('greetLine');
+       if (name === 'overtime') {
+    var oIfr = document.getElementById('overtimeIframe');
+    if (oIfr && !oIfr.src) {
+      oIfr.src = oIfr.getAttribute('data-src');
+      setupOvertimeView();
+    }
+  }
     var topbarEl = document.getElementById('mainTopbar');
   
     if (topbarEl) topbarEl.style.display = (name === 'bcinotes' || name === 'leave') ? 'none' : 'flex';
