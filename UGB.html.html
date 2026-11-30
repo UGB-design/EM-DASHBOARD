@@ -448,7 +448,7 @@ body.att-only .wrap > div:first-of-type { display: none !important; }
       <div class="tablewrap">
         <table>
           <thead><tr>
-            <th>Employee</th><th>Month</th><th>Extra Hours</th><th>Comp-Off</th><th>Balance</th><th>Rate / Hr</th><th>Extra Pay</th>
+            <th>Employee</th><th>Month</th><th>Extra Hours</th><th>Earned Leave</th><th>Balance Hours</th><th>Rate / Hr</th><th>Extra Pay</th>
           </tr></thead>
           <tbody id="otMonthBody"></tbody>
         </table>
@@ -1871,7 +1871,8 @@ function hourlyRate(name){
   const key = String(name||"").trim().toUpperCase();
   const s = DATA.staff.find(x => String(x["Name"]||"").trim().toUpperCase() === key);
   if(!s) return 0;
-  const perDay = Number(s["Per_Day_Salary"]) || ((Number(s["Monthly_Salary"]) || 0) / 30);
+  const clean = v => Number(String(v ?? "").replace(/[^0-9.\-]/g, "")) || 0;
+  const perDay = clean(s["Per_Day_Salary"]) || (clean(s["Monthly_Salary"]) / 30);
   return perDay / BASIC_HOURS * OT_RATE_FACTOR;
 }
 
@@ -1953,37 +1954,39 @@ function renderOvertime(){
   const mo = {};
   list.forEach(o => {
     const key = o.name + "|" + o.mk;
-    const m = mo[key] = mo[key] || { name: o.name, mk: o.mk, ts: o.ts, extra: 0, used: 0 };
-    m.extra += o.extra; m.used += o.used;
+    const m = mo[key] = mo[key] || { name: o.name, mk: o.mk, ts: o.ts, extra: 0 };
+    m.extra += o.extra;
   });
-  const mrows = Object.values(mo).filter(o => o.extra > 0 || o.used > 0)
+  const mrows = Object.values(mo).filter(o => o.extra > 0)
     .sort((a,b) => (b.ts - a.ts) || a.name.localeCompare(b.name));
 
   const mb = document.getElementById("otMonthBody");
   mb.innerHTML = mrows.length ? "" : `<tr><td colspan="7"><div class="empty"><b>No overtime records</b></div></td></tr>`;
-  let totExtra = 0, totUsed = 0, totPay = 0;
+  let totExtra = 0, totLeave = 0, totPay = 0;
   mrows.forEach(o => {
-    const bal = o.extra - o.used;
+    const mins = Math.round(o.extra * 60);
+    const leaves = Math.floor(mins / (BASIC_HOURS * 60));      // 8 hr = 1 leave
+    const balHrs = (mins - leaves * BASIC_HOURS * 60) / 60;    // bacha hua OT
     const rate = hourlyRate(o.name);
-    const pay = bal > 0 ? Math.round(bal * rate) : 0;
-    totExtra += o.extra; totUsed += o.used; totPay += pay;
+    const pay = Math.round(balHrs * rate);
+    totExtra += o.extra; totLeave += leaves; totPay += pay;
     const [mName, yName] = String(o.mk).split("|");
     const tr = document.createElement("tr");
     tr.innerHTML = `
       <td><div class="person"><div class="avatar" style="background:${colorFor(o.name)}">${initials(o.name)}</div><div class="name">${o.name}</div></div></td>
       <td>${mName} ${yName}</td>
       <td>${fmtDur(o.extra)}</td>
-      <td>${fmtDur(o.used)}</td>
-      <td style="font-weight:700;">${fmtDur(bal)}</td>
+      <td style="font-weight:700;color:${leaves ? 'var(--purple)' : 'var(--ink-faint)'};">${leaves ? leaves + (leaves === 1 ? ' Leave' : ' Leaves') : '–'}</td>
+      <td style="font-weight:700;">${fmtDur(balHrs)}</td>
       <td>${money(rate)}</td>
       <td style="font-weight:700;color:${pay ? 'var(--green)' : 'var(--ink-faint)'};">${money(pay)}</td>`;
     mb.appendChild(tr);
   });
 
   document.getElementById("otCards").innerHTML = `
-    <div class="card"><div class="eyebrow">Employees</div><div class="num blue">${new Set(mrows.filter(o=>o.extra>0).map(o=>o.name)).size}</div></div>
+    <div class="card"><div class="eyebrow">Employees</div><div class="num blue">${mrows.length ? new Set(mrows.map(o=>o.name)).size : 0}</div></div>
     <div class="card"><div class="eyebrow">Extra Hours</div><div class="num green">${fmtDur(totExtra)}</div></div>
-    <div class="card"><div class="eyebrow">Comp-Off</div><div class="num amber">${fmtDur(totUsed)}</div></div>
+    <div class="card"><div class="eyebrow">Earned Leave</div><div class="num amber">${totLeave || "–"}</div></div>
     <div class="card"><div class="eyebrow">Extra Pay</div><div class="num red">${money(totPay)}</div></div>
   `;
 }
