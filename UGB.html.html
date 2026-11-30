@@ -1911,7 +1911,8 @@ function renderOvertime(){
     const isOff = (st === "WO" || st === "HLD" || st === "POW");
     const ws = weekStart(d);
     const key = name + "|" + ws.getTime() + "|" + k;
-     const o = chunks[key] = chunks[key] || { name, ws, mk: k, ts: d.getFullYear()*12 + d.getMonth(), days: 0, offHrs: 0, worked: 0, used: 0, ot: 0, ms: new Date(d.getFullYear(), d.getMonth(), 1), me: new Date(d.getFullYear(), d.getMonth() + 1, 0) };
+     const o = chunks[key] = chunks[key] || { name, ws, mk: k, ts: d.getFullYear()*12 + d.getMonth(), days: 0, total: 0, offHrs: 0, worked: 0, used: 0, ot: 0, ms: new Date(d.getFullYear(), d.getMonth(), 1), me: new Date(d.getFullYear(), d.getMonth() + 1, 0) };
+    if(st && !isOff) o.total++;     // working day (Week Off / Holiday ko chhodkar)
     if(worked > 0){
       o.worked += worked;
       if(isOff){
@@ -1943,7 +1944,7 @@ function renderOvertime(){
     tr.innerHTML = `
       <td><div class="person"><div class="avatar" style="background:${colorFor(o.name)}">${initials(o.name)}</div><div class="name">${o.name}</div></div></td>
      <td>${dmyShort(from)} to ${dmyShort(to)}</td>
-      <td>${o.days}</td>
+      <td>${o.days} / ${o.total}</td>
       <td>${fmtDur(o.basic)}</td>
       <td>${fmtDur(o.worked)}</td>
       <td>${fmtDur(o.offHrs)}</td>
