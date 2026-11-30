@@ -1345,7 +1345,7 @@ body.body-modal-lock{overflow:hidden}
     </div>
   <!-- ATTENDANCE OVERTIME TAB (embedded) -->
 <div class="tab-content" id="tab-overtime">
-  <div class="leave-iframe-wrap" style="height:calc(100vh - 100px);min-height:600px;margin-top:12px">
+ <div class="leave-iframe-wrap">
     <iframe id="overtimeIframe" data-src="https://ugb-design.github.io/EM-DASHBOARD/UGB.html.html" title="Attendance Overtime"></iframe>
   </div>
 </div>
@@ -4340,11 +4340,11 @@ function toggleSidebar() {
   
     if (topbarEl) topbarEl.style.display = (name === 'bcinotes' || name === 'leave') ? 'none' : 'flex';
   
-  if (name === 'leave') {
+   if (name === 'leave' || name === 'overtime') {
       if (hc) hc.style.display = 'none';
       if (contentEl) contentEl.classList.add('leave-mode');
       var lIfr = document.getElementById('leaveIframe');
-      if (lIfr && !lIfr.src) { lIfr.src = lIfr.getAttribute('data-src'); }
+      if (name === 'leave' && lIfr && !lIfr.src) { lIfr.src = lIfr.getAttribute('data-src'); }
     } else {
       if (hc) hc.style.display = 'flex';
       if (contentEl) contentEl.classList.remove('leave-mode');
@@ -4352,7 +4352,7 @@ function toggleSidebar() {
   
  var sidebarEl = document.getElementById('sidebarNav');
     var topHeaderBarEl = document.getElementById('topHeaderBar');
-    if (name === 'bcinotes' || name === 'leave') {
+       if (name === 'bcinotes' || name === 'leave' || name === 'overtime') {
       if (greetEl) greetEl.style.display = 'none';
       var headerEl = document.querySelector('.header');
       if (headerEl) headerEl.style.display = 'none';
