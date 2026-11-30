@@ -448,7 +448,7 @@ body.att-only .wrap > div:first-of-type { display: none !important; }
       <div class="tablewrap">
         <table>
           <thead><tr>
-            <th>Employee</th><th>Month</th><th>Extra Hours</th><th>Earned Leave</th><th>Balance Hours</th><th>Rate / Hr</th><th>Extra Pay</th>
+            <th>Employee</th><th>Month</th><th>Extra Hours</th><th>Earned Leave</th><th>Balance Hours</th>
           </tr></thead>
           <tbody id="otMonthBody"></tbody>
         </table>
@@ -1927,7 +1927,7 @@ function renderOvertime(){
 
   const list = Object.values(chunks).map(o => {
     o.basic = o.days * BASIC_HOURS;
-    o.extra = o.ot;
+    o.extra = Math.max(o.worked - o.basic, 0);   // OT = Hours Worked − Basic Hours
     return o;
   });
 
@@ -1961,7 +1961,7 @@ function renderOvertime(){
     .sort((a,b) => (b.ts - a.ts) || a.name.localeCompare(b.name));
 
   const mb = document.getElementById("otMonthBody");
-  mb.innerHTML = mrows.length ? "" : `<tr><td colspan="7"><div class="empty"><b>No overtime records</b></div></td></tr>`;
+mb.innerHTML = mrows.length ? "" : `<tr><td colspan="5">div class="empty"><b>No overtime records</b></div></td></tr>`;
   let totExtra = 0, totLeave = 0, totPay = 0;
   mrows.forEach(o => {
     const mins = Math.round(o.extra * 60);
@@ -1978,8 +1978,7 @@ function renderOvertime(){
       <td>${fmtDur(o.extra)}</td>
       <td style="font-weight:700;color:${leaves ? 'var(--purple)' : 'var(--ink-faint)'};">${leaves ? leaves + (leaves === 1 ? ' Leave' : ' Leaves') : '–'}</td>
       <td style="font-weight:700;">${fmtDur(balHrs)}</td>
-      <td>${money(rate)}</td>
-      <td style="font-weight:700;color:${pay ? 'var(--green)' : 'var(--ink-faint)'};">${money(pay)}</td>`;
+    `;
     mb.appendChild(tr);
   });
 
@@ -1987,7 +1986,7 @@ function renderOvertime(){
     <div class="card"><div class="eyebrow">Employees</div><div class="num blue">${mrows.length ? new Set(mrows.map(o=>o.name)).size : 0}</div></div>
     <div class="card"><div class="eyebrow">Extra Hours</div><div class="num green">${fmtDur(totExtra)}</div></div>
     <div class="card"><div class="eyebrow">Earned Leave</div><div class="num amber">${totLeave || "–"}</div></div>
-    <div class="card"><div class="eyebrow">Extra Pay</div><div class="num red">${money(totPay)}</div></div>
+
   `;
 }
 function renderAll(){
