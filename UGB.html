@@ -4307,9 +4307,30 @@ function toggleSidebar() {
         if (/^overtime$/i.test(txt)) { otBtn = otBtn || el; }
         else if (hideRe.test(txt)) { hideList.push(el.closest('button') || el); }
       }
-      if (otBtn) {
+        if (otBtn) {
         hideList.forEach(function(h) { h.style.display = 'none'; });
         otBtn.click();
+        // Overtime button aur Refresh button wala poora tab-bar chhupao
+        setTimeout(function() {
+          var otEl = otBtn.closest('button') || otBtn;
+          var bar = otEl.parentElement;
+          // Upar chadhte hue woh container dhundo jisme Refresh button bhi ho
+          var hops = 0;
+          while (bar && hops < 6) {
+            var txt = (bar.textContent || '').replace(/\s+/g, ' ');
+            if (/refresh/i.test(txt) && !/employees|weekly overtime/i.test(txt)) {
+              bar.style.display = 'none';
+              break;
+            }
+            bar = bar.parentElement;
+            hops++;
+          }
+          // Agar upar wala na mila to dono buttons ko alag-alag chhupao
+          otEl.style.display = 'none';
+          doc.querySelectorAll('button').forEach(function(b) {
+            if (/^refresh$/i.test((b.textContent || '').trim())) { b.style.display = 'none'; }
+          });
+        }, 300);
         clearInterval(timer);
       }
     } catch (e) { }
