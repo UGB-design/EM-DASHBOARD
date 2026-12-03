@@ -207,10 +207,11 @@ body.att-only .wrap > div:first-of-type { display: none !important; }
 .badge.pink{background:#fce7f3;color:#be185d;}
 .badge.indigo{background:#e8e9fd;color:#4f46e5;}
 
-/* Attendance 9 scorecards */
-#attendanceCardsRow{grid-template-columns:repeat(5,1fr);}
-#attendanceCardsRow .card{border-top:3px solid var(--c,#cbd5e1);}
-#attendanceCardsRow .card .eyebrow{white-space:normal;}
+/* Attendance scorecards - full colour */
+#attendanceCardsRow{grid-template-columns:repeat(5,1fr);gap:12px;}
+#attendanceCardsRow .card{background:var(--c);border:none;padding:14px 16px;box-shadow:0 2px 8px rgba(0,0,0,.12);}
+#attendanceCardsRow .card .eyebrow{color:rgba(255,255,255,.88);font-size:10.5px;white-space:normal;margin-bottom:8px;}
+#attendanceCardsRow .card .num{color:#fff;font-size:26px;}
 @media(max-width:900px){#attendanceCardsRow{grid-template-columns:repeat(3,1fr);}}
 @media(max-width:640px){#attendanceCardsRow{grid-template-columns:repeat(2,1fr);}}
 </style>
@@ -1072,37 +1073,36 @@ function renderAttendanceCards(){
   const wrap = document.getElementById("attendanceCardsRow");
 
   if(!rows.length){
-    wrap.innerHTML = `<div class="card" style="grid-column:1/-1;"><div class="eyebrow">Attendance</div><div class="sub" style="margin-top:0;">No attendance records match the current filters.</div></div>`;
+    wrap.innerHTML = `<div class="card" style="grid-column:1/-1;background:#fff;"><div class="eyebrow" style="color:#8b93a8;">Attendance</div><div class="sub" style="margin-top:0;">No attendance records match the current filters.</div></div>`;
     return;
   }
 
   const fs  = r => String(r["Final Status"]||"").trim().toUpperCase();
   const cnt = (...names) => rows.filter(r => names.includes(fs(r))).length;
 
-  const weekOff   = cnt("WEEK OFF","WO");
-  const holiday   = cnt("HOLIDAY","HLD");
-  const pow       = cnt("PRESENT ON WEEK OFF","POW");
-  const poh       = cnt("PRESENT ON HOLIDAY","POH");
+  const totalDays = rows.length;  // Working + Week Off + Holiday
   const present   = cnt("PRESENT","PRESENT (LATE)","P","P-LT");
   const absent    = cnt("ABSENT","A");
+  const weekOff   = cnt("WEEK OFF","WO");
+  const holiday   = cnt("HOLIDAY","HLD");
   const paidLv    = cnt("PAID LEAVE");
   const unpaidLv  = cnt("UNPAID LEAVE");
-  const halfDay   = cnt("HALF DAY","P/2");
-  const workingDays = rows.length - weekOff - holiday - pow - poh;
+  const pow       = cnt("PRESENT ON WEEK OFF","POW");
+  const poh       = cnt("PRESENT ON HOLIDAY","POH");
 
   const card = (label, val, color) =>
-    `<div class="card" style="--c:${color}"><div class="eyebrow">${label}</div><div class="num" style="color:${color}">${val}</div></div>`;
+    `<div class="card" style="--c:${color}"><div class="eyebrow">${label}</div><div class="num">${val}</div></div>`;
 
   wrap.innerHTML =
-    card("Working Days",        workingDays, "#2563eb") +
-    card("Week Off",            weekOff,     "#8b93a8") +
-    card("Present",             present,     "#17a34a") +
-    card("Absent",              absent,      "#dc2626") +
-    card("Paid Leave",          paidLv,      "#7c4fe0") +
-    card("Unpaid Leave",        unpaidLv,    "#be185d") +
-    card("Half Day",            halfDay,     "#d97706") +
-    card("Present on Week Off", pow,         "#0891b2") +
-    card("Present on Holiday",  poh,         "#4f46e5");
+    card("Days",                totalDays, "#2563eb") +
+    card("Present",             present,   "#17a34a") +
+    card("Absent",              absent,    "#dc2626") +
+    card("Week Off",            weekOff,   "#64748b") +
+    card("Holiday",             holiday,   "#0284c7") +
+    card("Paid Leave",          paidLv,    "#7c4fe0") +
+    card("Unpaid Leave",        unpaidLv,  "#be185d") +
+    card("Present on Week Off", pow,       "#0891b2") +
+    card("Present on Holiday",  poh,       "#4f46e5");
 }
 function renderAttendanceTable(){
   const body = document.getElementById("attendanceBody");
