@@ -214,6 +214,19 @@ body.att-only .wrap > div:first-of-type { display: none !important; }
 #attendanceCardsRow .card .num{color:#fff;font-size:26px;}
 @media(max-width:900px){#attendanceCardsRow{grid-template-columns:repeat(3,1fr);}}
 @media(max-width:640px){#attendanceCardsRow{grid-template-columns:repeat(2,1fr);}}
+ /* All tabs - full colour scorecards */
+.cards .card:has(.num){border:none;box-shadow:0 2px 8px rgba(0,0,0,.12);}
+.cards .card:has(.num) .eyebrow{color:rgba(255,255,255,.88);}
+.cards .card:has(.num) .num{color:#fff!important;}
+.cards .card:has(.num) .sub{color:rgba(255,255,255,.8);}
+.cards .card:has(.num) .sub b{color:#fff;}
+
+.cards .card:has(.num.blue){background:#2563eb;}
+.cards .card:has(.num.green){background:#17a34a;}
+.cards .card:has(.num.red){background:#dc2626;}
+.cards .card:has(.num.amber){background:#d97706;}
+.cards .card:has(.num.gray){background:#64748b;}
+.cards .card:has(.num:not(.blue):not(.green):not(.red):not(.amber):not(.gray)){background:#2563eb;}
 </style>
 </head>
 <body>
