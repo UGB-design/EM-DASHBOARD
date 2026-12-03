@@ -201,6 +201,18 @@ body.att-only .wrap > div:first-of-type { display: none !important; }
 
 .footer-status{display:flex;align-items:center;justify-content:center;gap:8px;font-size:12px;color:var(--ink-soft);margin-top:24px;}
 .footer-dot{width:8px;height:8px;border-radius:50%;background:var(--green);display:inline-block;}
+ /* Attendance status badges - new colours */
+.badge.purple{background:var(--purple-soft);color:var(--purple);}
+.badge.teal{background:#e0f5f9;color:#0891b2;}
+.badge.pink{background:#fce7f3;color:#be185d;}
+.badge.indigo{background:#e8e9fd;color:#4f46e5;}
+
+/* Attendance 9 scorecards */
+#attendanceCardsRow{grid-template-columns:repeat(5,1fr);}
+#attendanceCardsRow .card{border-top:3px solid var(--c,#cbd5e1);}
+#attendanceCardsRow .card .eyebrow{white-space:normal;}
+@media(max-width:900px){#attendanceCardsRow{grid-template-columns:repeat(3,1fr);}}
+@media(max-width:640px){#attendanceCardsRow{grid-template-columns:repeat(2,1fr);}}
 </style>
 </head>
 <body>
@@ -577,14 +589,21 @@ function isPendingStatus(s){
    present) into "P" in some sheets — late is still shown via the badge
    colour whenever the label contains "LT". */
 function attendanceStatusBadgeHtml(status){
-  const s = (status||"").toUpperCase();
-  if(s === "P") return `<span class="badge green">P</span>`;
-  if(s.includes("LT")) return `<span class="badge amber">${status}</span>`;
-  if(s === "A") return `<span class="badge red">A</span>`;
-  if(s === "WO") return `<span class="badge gray">WO</span>`;
-  if(s === "HLD") return `<span class="badge blue">HLD</span>`;
-  if(s.includes("/2") || s.includes("HALF")) return `<span class="badge amber">${status}</span>`;
-  return `<span class="badge gray">${status||"–"}</span>`;
+  const label = status || "–";
+  const s = String(status||"").trim().toUpperCase();
+  const is = (...n) => n.includes(s);
+
+  if(is("PRESENT ON WEEK OFF","POW"))     return `<span class="badge teal">${label}</span>`;
+  if(is("PRESENT ON HOLIDAY","POH"))      return `<span class="badge indigo">${label}</span>`;
+  if(is("PRESENT (LATE)","P-LT"))         return `<span class="badge amber">${label}</span>`;
+  if(is("PRESENT","P"))                   return `<span class="badge green">${label}</span>`;
+  if(is("ABSENT","A"))                    return `<span class="badge red">${label}</span>`;
+  if(is("UNPAID LEAVE"))                  return `<span class="badge pink">${label}</span>`;
+  if(is("PAID LEAVE"))                    return `<span class="badge purple">${label}</span>`;
+  if(is("HALF DAY","P/2"))                return `<span class="badge amber">${label}</span>`;
+  if(is("WEEK OFF","WO"))                 return `<span class="badge gray">${label}</span>`;
+  if(is("HOLIDAY","HLD"))                 return `<span class="badge blue">${label}</span>`;
+  return `<span class="badge gray">${label}</span>`;
 }
 
 /* In1 / Out2 / W.Hrs cells can arrive from the Apps Script feed in a few
@@ -1057,22 +1076,33 @@ function renderAttendanceCards(){
     return;
   }
 
-  const fs = r => String(r["Final Status"]||"").trim().toUpperCase();
+  const fs  = r => String(r["Final Status"]||"").trim().toUpperCase();
+  const cnt = (...names) => rows.filter(r => names.includes(fs(r))).length;
 
-  const totalEntries = rows.length;
-  const present = rows.filter(r => fs(r) === "P").length;
-  const halfDay = rows.filter(r => fs(r).includes("/2") || fs(r).includes("HALF")).length;
-  const absent = rows.filter(r => fs(r) === "A").length;
-  const weekOff = rows.filter(r => fs(r) === "WO").length;
-  const workingDays = totalEntries - weekOff;
+  const weekOff   = cnt("WEEK OFF","WO");
+  const holiday   = cnt("HOLIDAY","HLD");
+  const pow       = cnt("PRESENT ON WEEK OFF","POW");
+  const poh       = cnt("PRESENT ON HOLIDAY","POH");
+  const present   = cnt("PRESENT","PRESENT (LATE)","P","P-LT");
+  const absent    = cnt("ABSENT","A");
+  const paidLv    = cnt("PAID LEAVE");
+  const unpaidLv  = cnt("UNPAID LEAVE");
+  const halfDay   = cnt("HALF DAY","P/2");
+  const workingDays = rows.length - weekOff - holiday - pow - poh;
 
-  wrap.innerHTML = `
-    <div class="card"><div class="eyebrow">Working Days</div><div class="num blue">${workingDays}</div></div>
-    <div class="card"><div class="eyebrow">Present</div><div class="num green">${present}</div></div>
-    <div class="card"><div class="eyebrow">Absent</div><div class="num red">${absent}</div></div>
-    <div class="card"><div class="eyebrow">Half Day</div><div class="num amber">${halfDay}</div></div>
-    <div class="card"><div class="eyebrow">Week Off</div><div class="num gray">${weekOff}</div></div>
-  `;
+  const card = (label, val, color) =>
+    `<div class="card" style="--c:${color}"><div class="eyebrow">${label}</div><div class="num" style="color:${color}">${val}</div></div>`;
+
+  wrap.innerHTML =
+    card("Working Days",        workingDays, "#2563eb") +
+    card("Week Off",            weekOff,     "#8b93a8") +
+    card("Present",             present,     "#17a34a") +
+    card("Absent",              absent,      "#dc2626") +
+    card("Paid Leave",          paidLv,      "#7c4fe0") +
+    card("Unpaid Leave",        unpaidLv,    "#be185d") +
+    card("Half Day",            halfDay,     "#d97706") +
+    card("Present on Week Off", pow,         "#0891b2") +
+    card("Present on Holiday",  poh,         "#4f46e5");
 }
 function renderAttendanceTable(){
   const body = document.getElementById("attendanceBody");
@@ -1908,7 +1938,7 @@ function renderOvertime(){
     const worked = hoursOf(getFieldFuzzy(r, "W.Hrs_f", "W.Hrs", "WHrs"));
     const used = hoursOf(getFieldFuzzy(r, "CompOff_Used_f", "CompOff_Used", "CompOffUsed"));
     const st = String(r["Final Status"] || "").trim().toUpperCase();
-    const isOff = (st === "WO" || st === "HLD" || st === "POW");
+   const isOff = ["WEEK OFF","HOLIDAY","PRESENT ON WEEK OFF","WO","HLD","POW"].includes(st);
     const ws = weekStart(d);
     const key = name + "|" + ws.getTime() + "|" + k;
      const o = chunks[key] = chunks[key] || { name, ws, mk: k, ts: d.getFullYear()*12 + d.getMonth(), days: 0, total: 0, offHrs: 0, worked: 0, used: 0, ot: 0, ms: new Date(d.getFullYear(), d.getMonth(), 1), me: new Date(d.getFullYear(), d.getMonth() + 1, 0) };
