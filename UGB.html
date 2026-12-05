@@ -831,6 +831,15 @@ body.body-modal-lock{overflow:hidden}
     .cg-dots{position:absolute;bottom:14px;right:16px;z-index:3;display:flex;gap:6px}
 .cg-dot{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.4);cursor:pointer;transition:background .15s}
 .cg-dot.active{background:#fff}
+    #taskToastWrap{position:fixed;top:96px;right:20px;z-index:99998;display:flex;flex-direction:column;gap:10px;pointer-events:none}
+.task-toast{pointer-events:auto;width:340px;max-width:92vw;background:#fff;border:1px solid #e2e8f0;border-left:4px solid #16a34a;border-radius:12px;box-shadow:0 12px 30px rgba(0,0,0,.18);padding:12px 14px;display:flex;align-items:flex-start;gap:10px;transform:translateX(120%);opacity:0;transition:transform .35s ease,opacity .35s ease}
+.task-toast.show{transform:translateX(0);opacity:1}
+.task-toast-ic{width:32px;height:32px;border-radius:10px;background:#f0fdf4;display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0}
+.task-toast-body{flex:1;min-width:0}
+.task-toast-title{font-size:12px;font-weight:800;color:#16a34a;text-transform:uppercase;letter-spacing:.04em}
+.task-toast-msg{font-size:13px;color:#1a1a1a;margin-top:2px;line-height:1.4;word-break:break-word}
+.task-toast-time{font-size:11px;color:#9aa0ac;margin-top:3px}
+.task-toast-x{background:none;border:none;color:#9aa0ac;font-size:15px;cursor:pointer;padding:0 2px;line-height:1}
   </style>
  <script>
   window.addEventListener('error', function(e) {
@@ -1969,6 +1978,58 @@ function refreshDashboard() {
         if (btn) btn.classList.remove('spinning');
       });
   }
+      // ── Live "task completed" popup ──────────────────────────────────────────────
+  var _seenDone = null;
+  function doneKey_(t) {
+    return [t.type, t.task, t.doer, t.client, t.plannedDate, t.completedTime].join('|');
+  }
+  function notifyNewCompletions(data, silent) {
+    var done = ((data && data.todayTaskList) || []).filter(function(t) { return t.status === 'Completed'; });
+    if (_seenDone === null) {
+      _seenDone = new Set(done.map(doneKey_));
+      return;
+    }
+    var fresh = done.filter(function(t) { return !_seenDone.has(doneKey_(t)); });
+    done.forEach(function(t) { _seenDone.add(doneKey_(t)); });
+    if (silent || !fresh.length) return;
+    fresh.slice(0, 3).forEach(function(t, i) {
+      setTimeout(function() { showTaskToast(t); }, i * 700);
+    });
+    if (fresh.length > 3) {
+      setTimeout(function() {
+        showTaskToast({ type: 'Tasks', task: '+' + (fresh.length - 3) + ' more tasks completed', doer: '', client: '', completedTime: '' });
+      }, 3 * 700);
+    }
+  }
+  function showTaskToast(t) {
+    var wrap = document.getElementById('taskToastWrap');
+    if (!wrap) {
+      wrap = document.createElement('div');
+      wrap.id = 'taskToastWrap';
+      document.body.appendChild(wrap);
+    }
+    var icon = t.type === 'FMS' ? '📋' : t.type === 'Checklist' ? '✅' : '👥';
+    var who = t.doer ? (' completed by <b>' + celebEsc_(t.doer) + '</b>') : '';
+    var cl = (t.client && t.client !== '-') ? (' for <b>' + celebEsc_(t.client) + '</b>') : '';
+    var el = document.createElement('div');
+    el.className = 'task-toast';
+    el.innerHTML =
+      '<div class="task-toast-ic">' + icon + '</div>' +
+      '<div class="task-toast-body">' +
+        '<div class="task-toast-title">' + celebEsc_(t.type) + ' Completed</div>' +
+        '<div class="task-toast-msg">"' + celebEsc_(t.task) + '"' + who + cl + '</div>' +
+        (t.completedTime ? '<div class="task-toast-time">' + celebEsc_(t.completedTime) + '</div>' : '') +
+      '</div>' +
+      '<button class="task-toast-x" title="Close">✕</button>';
+    function close() {
+      el.classList.remove('show');
+      setTimeout(function() { if (el.parentNode) el.parentNode.removeChild(el); }, 400);
+    }
+    el.querySelector('.task-toast-x').onclick = close;
+    wrap.appendChild(el);
+    setTimeout(function() { el.classList.add('show'); }, 30);
+    setTimeout(close, 8000);
+  }
   // ── Live-ish polling: silently refreshes ONLY the Today's Tasks/FMS/
   // Checklist/Delegation counters (and their "View details" modal data)
   // every 25 seconds, without touching any other tab/filter/scroll state.
@@ -1983,7 +2044,8 @@ function refreshDashboard() {
     fetch(pollUrl, { redirect: 'follow' })
       .then(function(r) { return r.json(); })
       .then(function(data) {
-        if (!data || data.authorized === false) return;
+               if (!data || data.authorized === false) return;
+        notifyNewCompletions(data, false);
         if (globalRawData) {
           globalRawData.todayTaskList = data.todayTaskList;
           globalRawData.emDashboard = data.emDashboard;
@@ -1996,7 +2058,7 @@ function refreshDashboard() {
   }
  function startTodayStatsPolling() {
     if (window._todayStatsPollTimer) clearInterval(window._todayStatsPollTimer);
-  window._todayStatsPollTimer = setInterval(pollTodayStats, 180000);
+window._todayStatsPollTimer = setInterval(pollTodayStats, 60000);  
   }
   // ── Date helpers ─────────────────────────────────────────────────────────────
   function toISO(ddmmyyyy) {
@@ -2363,8 +2425,9 @@ function loadUserCache(email) {
     document.querySelectorAll('.val-loading').forEach(function(el){ el.classList.remove('val-loading'); });
   }
   // ── Main Render ───────────────────────────────────────────────────────────────
-  function renderAll(data) {
+   function renderAll(data) {
     renderTodayStatBadges(data);
+    notifyNewCompletions(data, true);
     globalRawData = data;
     var em = data.emDashboard || {};
     var t  = em.totals || {};
