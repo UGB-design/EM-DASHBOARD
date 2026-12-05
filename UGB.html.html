@@ -1973,7 +1973,7 @@ function populateOtFilters(){
   }
 }
 
-function renderOvertime(){
+function renderOvertime(showPopup){
   const emp = document.getElementById("otEmp").value;
   const mk = document.getElementById("otMonth").value;
    const fromV = document.getElementById("otFrom").value;
@@ -1995,8 +1995,10 @@ function renderOvertime(){
     const st = String(r["Final Status"] || "").trim().toUpperCase();
    const isOff = ["WEEK OFF","HOLIDAY","PRESENT ON WEEK OFF","WO","HLD","POW"].includes(st);
     const ws = weekStart(d);
-    const key = name + "|" + ws.getTime() + "|" + k;
-     const o = chunks[key] = chunks[key] || { name, ws, mk: k, ts: d.getFullYear()*12 + d.getMonth(), days: 0, total: 0, offHrs: 0, worked: 0, used: 0, ot: 0, ms: new Date(d.getFullYear(), d.getMonth(), 1), me: new Date(d.getFullYear(), d.getMonth() + 1, 0) };
+   const key = name;
+     const o = chunks[key] = chunks[key] || { name, ws, mk: k, ts: d.getFullYear()*12 + d.getMonth(), days: 0, total: 0, offHrs: 0, worked: 0, used: 0, ot: 0, minD: d, maxD: d };
+if(d < o.minD) o.minD = d;
+if(d > o.maxD) o.maxD = d;
     if(st && !isOff) o.total++;     // working day (Week Off / Holiday ko chhodkar)
     if(worked > 0){
       o.worked += worked;
@@ -2018,13 +2020,43 @@ function renderOvertime(){
   });
 
   const wrows = list.filter(o => o.worked > 0)
-  .sort((a,b) => (a.ws - b.ws) || a.name.localeCompare(b.name));
+  .sort((a,b) => (a.minD - b.minD) || a.name.localeCompare(b.name));
+   if(showPopup && fromD && toD){
+    const dKey = x => x.getFullYear() + "-" + x.getMonth() + "-" + x.getDate();
+    const dFmt = x => String(x.getDate()).padStart(2,"0") + "/" + String(x.getMonth()+1).padStart(2,"0") + "/" + x.getFullYear();
+
+    // Dates that have an attendance record (for the selected employee, or all employees)
+    const have = new Set();
+    DATA.attendance.forEach(r => {
+      if(emp && r["Emp Name"] !== emp) return;
+      const d = parseDMY(r["Date_f"] || r["Date"]);
+      if(d) have.add(dKey(d));
+    });
+
+    // Check every date in the range (future dates are skipped)
+    const todayEnd = new Date(); todayEnd.setHours(23,59,59,999);
+    const missing = [];
+    let totalDays = 0;
+    for(let d = new Date(fromD.getFullYear(), fromD.getMonth(), fromD.getDate()); d <= toD && d <= todayEnd; d.setDate(d.getDate() + 1)){
+      totalDays++;
+      if(!have.has(dKey(d))) missing.push(dFmt(d));
+    }
+
+    if(missing.length){
+      if(missing.length === totalDays){
+        alert("No attendance records are available for the selected period (" + dFmt(fromD) + " to " + dFmt(toD) + ").");
+      } else if(missing.length === 1){
+        alert("Attendance has not been updated for " + missing[0] + ".");
+      } else {
+        alert("Attendance has not been updated for the following dates:\n" + missing.join(", "));
+      }
+    }
+  }
   const wb = document.getElementById("otWeekBody");
   wb.innerHTML = wrows.length ? "" : `<tr><td colspan="7"><div class="empty"><b>No overtime records</b></div></td></tr>`;
   wrows.forEach(o => {
-       const wEnd = new Date(o.ws); wEnd.setDate(wEnd.getDate() + 6);
-    let from = o.ws < o.ms ? o.ms : o.ws;
-    let to = wEnd > o.me ? o.me : wEnd;
+        let from = o.minD;
+    let to = o.maxD;
     const fromOnly = fromV ? new Date(fromV + "T00:00:00") : null;
     const toOnly = toV ? new Date(toV + "T00:00:00") : null;
     if(fromOnly && from < fromOnly) from = fromOnly;
@@ -2123,7 +2155,7 @@ document.getElementById("attendanceEmployeeFilter").addEventListener("change", (
 document.getElementById("attendanceStatusFilter").addEventListener("change", ()=>{ attendancePage=1; renderAttendanceCards(); renderAttendanceTable(); });
 document.getElementById("attendanceMonthSel").addEventListener("change", ()=>{ attendancePage=1; renderAttendanceCards(); renderAttendanceTable(); });
 document.getElementById("searchAttendance").addEventListener("input", ()=>{ attendancePage=1; renderAttendanceCards(); renderAttendanceTable(); });
-document.getElementById("otEmp").addEventListener("change", renderOvertime);
+document.getElementById("otEmp").addEventListener("change", ()=>renderOvertime(true));
 document.getElementById("otMonth").addEventListener("change", function(){
   const v = this.value;
   const iso = d => d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0");
@@ -2137,12 +2169,12 @@ document.getElementById("otMonth").addEventListener("change", function(){
     document.getElementById("otFrom").value = "";
     document.getElementById("otTo").value = "";
   }
-  renderOvertime();
+  renderOvertime(true);
 });
 ["otFrom","otTo"].forEach(function(id){
   document.getElementById(id).addEventListener("change", function(){
-    document.getElementById("otMonth").value = "";   // manual date dala to month "All"
-    renderOvertime();
+      document.getElementById("otMonth").value = "";   // manual date dala to month "All"
+    renderOvertime(true);
   });
 });
 document.querySelectorAll(".tabRefreshBtn").forEach(btn=>{
