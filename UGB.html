@@ -3831,7 +3831,14 @@ function renderClByDoer(rows) {
     var display = num === 0 ? '0.00%' : (num > 0 ? '+' : '') + num.toFixed(2) + '%';
     return '<span class="' + cls + '">' + display + '</span>';
   }
-  
+    // Scores table mein in employees ki row hide hogi (lekin upar ke cards mein count hoti rahegi)
+  var HIDE_IN_SCORE_TABLE = ['akshata'];
+  function isHiddenInScoreTable(r) {
+    var n = normalizeName(baseName(r.employee));
+    return HIDE_IN_SCORE_TABLE.some(function(h) {
+      return n === h || n.indexOf(h) === 0;
+    });
+  }
   // Check if a scores row is all-zero (hide these)
   function isScoreRowAllZero(r) {
     return (Number(r.totalPlan) || 0) === 0 &&
@@ -3908,15 +3915,16 @@ function renderClByDoer(rows) {
       '<span class="m-badge b-green">' + totalDoneSum + ' completed</span>' +
       '<span class="m-badge" style="background:#eff6ff;color:#115e59">' + onTimeSum + ' on time</span>';
   
-    document.getElementById('scTableCount').textContent = filtered.length + ' employees shown';
+  
   
     // Sort by performance descending (performance field still drives ranking
     // even though the column itself is no longer displayed in the table)
-    var sorted = filtered.slice().sort(function(a, b) {
+    var sorted = filtered.filter(function(r) { return !isHiddenInScoreTable(r); }).slice().sort(function(a, b) {
       var pa = parseFloat(String(a.performance||'0').replace('%','')) || 0;
       var pb = parseFloat(String(b.performance||'0').replace('%','')) || 0;
       return pb - pa;
     });
+        document.getElementById('scTableCount').textContent = sorted.length + ' employees shown';
   
     document.getElementById('scTableBody').innerHTML = sorted.map(function(r, i) {
       return '<tr>' +
