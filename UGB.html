@@ -4614,7 +4614,7 @@ function populateLeaveEmpFilter(rows) {
     function showFullReportModal(){
   var rows = (globalRawData && globalRawData.scoresData) || [];
   var filtered = rows.filter(function(r){ return String(r.employee||'').trim() && !isScoreRowAllZero(r); });
-  var sorted = filtered.slice().sort(function(a,b){
+  var sorted = filtered.filter(function(r){ return !isHiddenInScoreTable(r); }).slice().sort(function(a,b){
     var pa = parseFloat(String(a.performance||'0').replace('%',''))||0;
     var pb = parseFloat(String(b.performance||'0').replace('%',''))||0;
     return pb - pa;
