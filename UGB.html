@@ -4438,16 +4438,20 @@ function initialLoad(savedFrom, savedTo) {
     // ── Attendance Table Modal ────────────────────────────────────────────────
 function showAttendanceTableModal() {
     var rows = (globalRawData && globalRawData.attendanceOverview && globalRawData.attendanceOverview.rows) || [];
+          populateAttendanceMonthFilter(rows);
     populateAttendanceEmpFilter(rows);
-    populateAttendanceMonthFilter(rows);
     filterAttendanceTable();
     document.getElementById('attTableModal').style.display = 'flex';
     document.getElementById('attTableScrollWrap').scrollTop = 0;
   }
-  function populateAttendanceEmpFilter(rows) {
+    function populateAttendanceEmpFilter(rows) {
     var sel = document.getElementById('attTableEmpFilter');
-    var names = Array.from(new Set(rows.map(function(r){ return r.name; }))).sort();
+    var prev = sel.value;
+    var month = document.getElementById('attTableMonthFilter').value;
+    var src = (month && month !== 'All') ? rows.filter(function(r){ return r.month === month; }) : rows;
+    var names = Array.from(new Set(src.map(function(r){ return r.name; }).filter(Boolean))).sort();
     sel.innerHTML = '<option value="All">All Employees</option>' + names.map(function(n){ return '<option value="' + n + '">' + n + '</option>'; }).join('');
+    if (names.indexOf(prev) !== -1) sel.value = prev;
   }
  function populateAttendanceMonthFilter(rows) {
     var sel = document.getElementById('attTableMonthFilter');
@@ -4472,6 +4476,11 @@ function showAttendanceTableModal() {
     document.getElementById('attTableBody').innerHTML = rows.map(function(r, i) {
       return '<tr><td>' + (i + 1) + '</td><td>' + r.name + '</td><td>' + r.date + '</td><td>' + r.in1 + '</td><td>' + r.out2 + '</td><td>' + r.workHrs + '</td><td>' + r.finalStatus + '</td></tr>';
     }).join('') || '<tr><td colspan="7" style="text-align:center;color:#bbb;padding:20px">No attendance data</td></tr>';
+  }
+      function onAttMonthChange() {
+    var rows = (globalRawData && globalRawData.attendanceOverview && globalRawData.attendanceOverview.rows) || [];
+    populateAttendanceEmpFilter(rows);
+    filterAttendanceTable();
   }
   function closeAttendanceTableModal(){ document.getElementById('attTableModal').style.display = 'none'; }
   
@@ -4762,7 +4771,7 @@ function closeFullReportModal(){ document.getElementById('fullReportModal').styl
       </div>
      <div style="padding:12px 20px;border-bottom:1px solid #f0f0f0;display:flex;gap:10px;flex-wrap:wrap">
         <select id="attTableEmpFilter" class="users-filter-sel" onchange="filterAttendanceTable()"><option value="All">All Employees</option></select>
-        <select id="attTableMonthFilter" class="users-filter-sel" onchange="filterAttendanceTable()"><option value="All">All Months</option></select>
+       <select id="attTableMonthFilter" class="users-filter-sel" onchange="onAttMonthChange()"><option value="All">All Months</option></select>
       </div>
         <div id="attTableScrollWrap" style="overflow-y:auto;padding:0;max-height:calc(80vh - 140px)">
         <table style="width:100%;border-collapse:collapse">
