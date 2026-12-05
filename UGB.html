@@ -4311,8 +4311,16 @@ function toggleSidebar() {
         hideList.forEach(function(h) { h.style.display = 'none'; });
         otBtn.click();
         // Overtime button aur Refresh button wala poora tab-bar chhupao
-        setTimeout(function() {
-          var otEl = otBtn.closest('button') || otBtn;
+               setTimeout(function() {
+          // Tab-bar wala poora container hatao (tabs + gola + refresh)
+          var tabsBar = doc.getElementById('tabs');
+          if (tabsBar && tabsBar.parentElement) {
+            tabsBar.parentElement.style.display = 'none';
+          }
+          doc.querySelectorAll('.tabRefreshBtn').forEach(function(b) {
+            b.style.display = 'none';
+          });
+        }, 300);
           var bar = otEl.parentElement;
           // Upar chadhte hue woh container dhundo jisme Refresh button bhi ho
           var hops = 0;
