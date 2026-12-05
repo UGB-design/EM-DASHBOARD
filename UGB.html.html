@@ -2022,9 +2022,13 @@ function renderOvertime(){
   const wb = document.getElementById("otWeekBody");
   wb.innerHTML = wrows.length ? "" : `<tr><td colspan="7"><div class="empty"><b>No overtime records</b></div></td></tr>`;
   wrows.forEach(o => {
-    const wEnd = new Date(o.ws); wEnd.setDate(wEnd.getDate() + 6);
-    const from = o.ws < o.ms ? o.ms : o.ws;
-    const to = wEnd > o.me ? o.me : wEnd;
+       const wEnd = new Date(o.ws); wEnd.setDate(wEnd.getDate() + 6);
+    let from = o.ws < o.ms ? o.ms : o.ws;
+    let to = wEnd > o.me ? o.me : wEnd;
+    const fromOnly = fromV ? new Date(fromV + "T00:00:00") : null;
+    const toOnly = toV ? new Date(toV + "T00:00:00") : null;
+    if(fromOnly && from < fromOnly) from = fromOnly;
+    if(toOnly && to > toOnly) to = toOnly;
     const tr = document.createElement("tr");
     tr.innerHTML = `
       <td><div class="person"><div class="avatar" style="background:${colorFor(o.name)}">${initials(o.name)}</div><div class="name">${o.name}</div></div></td>
@@ -2120,9 +2124,27 @@ document.getElementById("attendanceStatusFilter").addEventListener("change", ()=
 document.getElementById("attendanceMonthSel").addEventListener("change", ()=>{ attendancePage=1; renderAttendanceCards(); renderAttendanceTable(); });
 document.getElementById("searchAttendance").addEventListener("input", ()=>{ attendancePage=1; renderAttendanceCards(); renderAttendanceTable(); });
 document.getElementById("otEmp").addEventListener("change", renderOvertime);
-document.getElementById("otMonth").addEventListener("change", renderOvertime);
- document.getElementById("otFrom").addEventListener("change", renderOvertime);
-document.getElementById("otTo").addEventListener("change", renderOvertime);
+document.getElementById("otMonth").addEventListener("change", function(){
+  const v = this.value;
+  const iso = d => d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0");
+  if(v){
+    const [mName, yStr] = v.split("|");
+    const mIdx = MONTH_ORDER.indexOf(mName);
+    const y = Number(yStr);
+    document.getElementById("otFrom").value = iso(new Date(y, mIdx, 1));
+    document.getElementById("otTo").value = iso(new Date(y, mIdx + 1, 0));
+  } else {
+    document.getElementById("otFrom").value = "";
+    document.getElementById("otTo").value = "";
+  }
+  renderOvertime();
+});
+["otFrom","otTo"].forEach(function(id){
+  document.getElementById(id).addEventListener("change", function(){
+    document.getElementById("otMonth").value = "";   // manual date dala to month "All"
+    renderOvertime();
+  });
+});
 document.querySelectorAll(".tabRefreshBtn").forEach(btn=>{
   btn.addEventListener("click", ()=>loadAll(false));
 });
