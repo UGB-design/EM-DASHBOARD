@@ -476,6 +476,14 @@ body.att-only .wrap > div:first-of-type { display: none !important; }
             <label>Month</label>
             <select id="otMonth"><option value="">All</option></select>
           </div>
+                   <div class="mini-field">
+            <label>From</label>
+            <input type="date" id="otFrom">
+          </div>
+          <div class="mini-field">
+            <label>To</label>
+            <input type="date" id="otTo">
+          </div>
         </div>
       </div>
       <div class="tablewrap">
@@ -1936,7 +1944,17 @@ function hourlyRate(name){
   const perDay = clean(s["Per_Day_Salary"]) || (clean(s["Monthly_Salary"]) / 30);
   return perDay / BASIC_HOURS * OT_RATE_FACTOR;
 }
-
+ function setLastWeekRange(){
+  const today = new Date();
+  const thisMon = weekStart(today);              // is hafte ka Monday
+  const lastMon = new Date(thisMon);
+  lastMon.setDate(lastMon.getDate() - 7);        // pichle hafte ka Monday
+  const lastSun = new Date(lastMon);
+  lastSun.setDate(lastSun.getDate() + 6);        // pichle hafte ka Sunday
+  const iso = d => d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0");
+  document.getElementById("otFrom").value = iso(lastMon);
+  document.getElementById("otTo").value = iso(lastSun);
+}
 let otInit = false;
 function populateOtFilters(){
   const e = document.getElementById("otEmp"), m = document.getElementById("otMonth");
@@ -1947,8 +1965,8 @@ function populateOtFilters(){
   if(names.includes(pe)) e.value = pe;
   m.innerHTML = '<option value="">All</option>' + getFiscalMonthList().map(c => `<option value="${c.key}">${c.month} ${c.year}</option>`).join("");
   if(!otInit){
-    const now = new Date();
-    m.value = MONTH_ORDER[now.getMonth()] + "|" + now.getFullYear();
+    m.value = "";            // month "All" rakho, date range se filter hoga
+    setLastWeekRange();
     otInit = true;
   } else if([...m.options].some(o => o.value === pm)) {
     m.value = pm;
@@ -1958,6 +1976,10 @@ function populateOtFilters(){
 function renderOvertime(){
   const emp = document.getElementById("otEmp").value;
   const mk = document.getElementById("otMonth").value;
+   const fromV = document.getElementById("otFrom").value;
+  const toV = document.getElementById("otTo").value;
+  const fromD = fromV ? new Date(fromV + "T00:00:00") : null;
+  const toD = toV ? new Date(toV + "T23:59:59") : null;
 
   const chunks = {};
   DATA.attendance.forEach(r => {
@@ -1965,7 +1987,9 @@ function renderOvertime(){
     const d = parseDMY(ds);
     const k = attendanceMonthKey(ds);
     const name = r["Emp Name"];
-    if(!d || !name || (emp && name !== emp) || (mk && k !== mk)) return;
+       if(!d || !name || (emp && name !== emp) || (mk && k !== mk)) return;
+    if(fromD && d < fromD) return;
+    if(toD && d > toD) return;
     const worked = hoursOf(getFieldFuzzy(r, "W.Hrs_f", "W.Hrs", "WHrs"));
     const used = hoursOf(getFieldFuzzy(r, "CompOff_Used_f", "CompOff_Used", "CompOffUsed"));
     const st = String(r["Final Status"] || "").trim().toUpperCase();
@@ -2097,6 +2121,8 @@ document.getElementById("attendanceMonthSel").addEventListener("change", ()=>{ a
 document.getElementById("searchAttendance").addEventListener("input", ()=>{ attendancePage=1; renderAttendanceCards(); renderAttendanceTable(); });
 document.getElementById("otEmp").addEventListener("change", renderOvertime);
 document.getElementById("otMonth").addEventListener("change", renderOvertime);
+ document.getElementById("otFrom").addEventListener("change", renderOvertime);
+document.getElementById("otTo").addEventListener("change", renderOvertime);
 document.querySelectorAll(".tabRefreshBtn").forEach(btn=>{
   btn.addEventListener("click", ()=>loadAll(false));
 });
