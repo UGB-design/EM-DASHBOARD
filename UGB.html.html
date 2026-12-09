@@ -440,9 +440,13 @@ body.att-only .wrap > div:first-of-type { display: none !important; }
             <label>Status</label>
             <select id="attendanceStatusFilter"><option value="">All</option></select>
           </div>
+                    <div class="mini-field">
+            <label>From</label>
+            <input type="date" id="attFrom">
+          </div>
           <div class="mini-field">
-            <label>Month</label>
-            <select id="attendanceMonthSel"><option value="">All</option></select>
+            <label>To</label>
+            <input type="date" id="attTo">
           </div>
           <div class="mini-field">
             <label>&nbsp;</label>
@@ -1048,12 +1052,19 @@ function getFiscalMonthList(){
 
 let attendanceMonthInitialized = false;
 
+function setLastMonthRange(){
+  const now = new Date();
+  const first = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+  const last = new Date(now.getFullYear(), now.getMonth(), 0);
+  const iso = d => d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0");
+  document.getElementById("attFrom").value = iso(first);
+  document.getElementById("attTo").value = iso(last);
+}
+
 function populateAttendanceFilters(){
   const empSel = document.getElementById("attendanceEmployeeFilter");
   const statusSel = document.getElementById("attendanceStatusFilter");
-  const monthSel = document.getElementById("attendanceMonthSel");
-
-  const prevEmp = empSel.value, prevStatus = statusSel.value, prevMonth = monthSel.value;
+    const prevEmp = empSel.value, prevStatus = statusSel.value;
 
   const employees = [...new Set(DATA.attendance.map(r=>r["Emp Name"]).filter(Boolean))].sort();
   empSel.innerHTML = `<option value="">All</option>`;
@@ -1073,36 +1084,31 @@ function populateAttendanceFilters(){
   });
   if ([...statusSel.options].some(o=>o.value===prevStatus)) statusSel.value = prevStatus;
 
-  // Month dropdown: only the current fiscal year's April->March months.
-  const fyMonths = getFiscalMonthList();
-  monthSel.innerHTML = `<option value="">All</option>`;
-  fyMonths.forEach(c=>{
-    const o = document.createElement("option");
-    o.value = c.key; o.textContent = `${c.month} ${c.year}`;
-    monthSel.appendChild(o);
-  });
-
   if(!attendanceMonthInitialized){
-    // First-ever load: default to the current calendar month.
-    const now = new Date();
-    const curKey = `${MONTH_ORDER[now.getMonth()]}|${now.getFullYear()}`;
-    if ([...monthSel.options].some(o=>o.value===curKey)) monthSel.value = curKey;
+    setLastMonthRange();   // default: pichla poora mahina
     attendanceMonthInitialized = true;
-  } else if ([...monthSel.options].some(o=>o.value===prevMonth)) {
-    monthSel.value = prevMonth;
   }
 }
 
 function getFilteredAttendance(){
   const emp = document.getElementById("attendanceEmployeeFilter").value;
   const status = document.getElementById("attendanceStatusFilter").value;
-  const monthKey = document.getElementById("attendanceMonthSel").value;
+  const fromV = document.getElementById("attFrom").value;
+  const toV = document.getElementById("attTo").value;
+  const fromD = fromV ? new Date(fromV + "T00:00:00") : null;
+  const toD = toV ? new Date(toV + "T23:59:59") : null;
   const q = document.getElementById("searchAttendance").value.trim().toLowerCase();
 
   let rows = DATA.attendance.slice();
   if(emp) rows = rows.filter(r => r["Emp Name"] === emp);
   if(status) rows = rows.filter(r => r["Final Status"] === status);
-  if(monthKey) rows = rows.filter(r => attendanceMonthKey(r["Date_f"] || r["Date"]) === monthKey);
+  if(fromD || toD) rows = rows.filter(r => {
+    const d = parseDMY(r["Date_f"] || r["Date"]);
+    if(!d) return false;
+    if(fromD && d < fromD) return false;
+    if(toD && d > toD) return false;
+    return true;
+  });
   if(q) rows = rows.filter(r => (r["Emp Name"]||"").toLowerCase().includes(q));
   return rows;
 }
@@ -2153,7 +2159,9 @@ document.getElementById("historyTypeFilter").addEventListener("change", ()=>rend
 document.getElementById("searchHolidays").addEventListener("input", e=>renderHolidays(e.target.value));
 document.getElementById("attendanceEmployeeFilter").addEventListener("change", ()=>{ attendancePage=1; renderAttendanceCards(); renderAttendanceTable(); });
 document.getElementById("attendanceStatusFilter").addEventListener("change", ()=>{ attendancePage=1; renderAttendanceCards(); renderAttendanceTable(); });
-document.getElementById("attendanceMonthSel").addEventListener("change", ()=>{ attendancePage=1; renderAttendanceCards(); renderAttendanceTable(); });
+["attFrom","attTo"].forEach(function(id){
+  document.getElementById(id).addEventListener("change", ()=>{ attendancePage=1; renderAttendanceCards(); renderAttendanceTable(); });
+});
 document.getElementById("searchAttendance").addEventListener("input", ()=>{ attendancePage=1; renderAttendanceCards(); renderAttendanceTable(); });
 document.getElementById("otEmp").addEventListener("change", ()=>renderOvertime(true));
 document.getElementById("otMonth").addEventListener("change", function(){
