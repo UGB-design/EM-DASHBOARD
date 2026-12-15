@@ -196,6 +196,15 @@
   .leave-link-btn .llb-icon{font-size:15px;line-height:1}
   .leave-link-btn::after{content:"";position:absolute;top:0;left:-60%;width:40%;height:100%;background:linear-gradient(120deg,rgba(255,255,255,0) 0%,rgba(255,255,255,.55) 50%,rgba(255,255,255,0) 100%);transform:skewX(-20deg);animation:llbShine 2.6s ease-in-out infinite}
   @keyframes llbShine{0%{left:-60%}55%{left:130%}100%{left:130%}}
+    .ms-wrap{position:relative;display:inline-block}
+.ms-btn{background:#fff;border:1px solid #d1d5db;border-radius:6px;padding:6px 28px 6px 12px;font-size:12px;color:#333;cursor:pointer;min-width:200px;max-width:280px;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;position:relative}
+.ms-btn:after{content:"▾";position:absolute;right:10px;top:50%;transform:translateY(-50%);font-size:11px;color:#666}
+.ms-menu{display:none;position:absolute;top:calc(100% + 4px);left:0;min-width:280px;max-height:320px;overflow-y:auto;background:#fff;border:1px solid #d1d5db;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.18);z-index:200;padding:4px 0}
+.ms-menu.show{display:block}
+.ms-item{display:flex;align-items:center;gap:8px;padding:8px 12px;font-size:12.5px;color:#1a1a1a;cursor:pointer;font-weight:500;margin:0}
+.ms-item:hover{background:#eff6ff}
+.ms-item input{width:15px;height:15px;padding:0;cursor:pointer}
+.ms-all{font-weight:800;border-bottom:1px solid #e5e7eb;color:#1e3a6d}
    .add-delegation-btn{display:inline-flex;align-items:center;gap:6px;background:linear-gradient(135deg,#4b6ef5 0%,#2544a8 100%);color:#ffffff;text-decoration:none;font-size:13px;font-weight:800;padding:10px 20px;border-radius:10px;box-shadow:0 2px 0 rgba(0,0,0,.12),0 6px 14px rgba(30,41,59,.28);transition:transform .15s,box-shadow .15s;border:1px solid rgba(255,255,255,.15);cursor:pointer;position:relative;top:0}
 .add-delegation-btn:hover{transform:translateY(-1px);box-shadow:0 3px 0 rgba(0,0,0,.12),0 8px 18px rgba(30,41,59,.32)}
 .add-delegation-btn:active{transform:translateY(1px);box-shadow:0 1px 0 rgba(0,0,0,.12),0 3px 8px rgba(30,41,59,.24)} 
@@ -1240,7 +1249,10 @@ body.body-modal-lock{overflow:hidden}
     <div class="tab-content" id="tab-fms">
       <div class="filter-bar">
         <label>FMS Type:</label>
-        <select id="fmsFilterType" onchange="applyFmsFilters()"><option value="All">All Types</option></select>
+<div class="ms-wrap" id="fmsTypeWrap">
+  <button type="button" class="ms-btn" id="fmsTypeBtn" onclick="toggleFmsTypeMenu(event)">All Types</button>
+  <div class="ms-menu" id="fmsTypeMenu" onclick="event.stopPropagation()"></div>
+</div>
         <label>Doer:</label>
         <select id="fmsFilterDoer" onchange="applyFmsFilters()"><option value="All">All Doers</option></select>
         <label>Status:</label>
@@ -2802,7 +2814,7 @@ function renderUsersDashboardPanels(data) {
         }
     el.innerHTML = tasks.slice(0, 5).map(function(t) {
       var icon = t.type === 'FMS' ? '📋' : t.type === 'Checklist' ? '✅' : '👥';
-      var dateTime = t.plannedDate + (t.completedTime ? ', ' + t.completedTime : '');
+      var dateTime = t.plannedDate + (t.completedTime && !/^0?12:00\s*AM$/i.test(String(t.completedTime).trim()) ? ', ' + t.completedTime : '');
       return '<div class="dl-list-row">' +
         '<div class="dl-ra-icon" style="' + typeTagStyle(t.type) + '">' + icon + '</div>' +
         '<div class="dl-list-txt"><div class="dl-list-name">' + t.type + ' "' + t.task + '" completed by ' + t.doer + '</div></div>' +
@@ -2942,6 +2954,12 @@ function celebOpen() {
 
     // Latest completed task sabse upar — completedTime (hh:mm AM/PM) ko
     // minutes mein convert karke descending sort karte hain.
+         function hasRealTime(tv) {
+      var s = String(tv || '').trim();
+      if (!s || s === '-') return false;
+      if (/^0?12:00\s*AM$/i.test(s)) return false;   // date-only entry (midnight)
+      return /\d{1,2}:\d{2}\s*(AM|PM)/i.test(s);
+    }
     function timeToMinutes(tv) {
       if (!tv || tv === '-') return -1;
       var m = String(tv).match(/(\d{1,2}):(\d{2})\s*(AM|PM)/i);
@@ -2965,7 +2983,7 @@ function celebOpen() {
       tasks.map(function(t) {
         var icon = t.type === 'FMS' ? '📋' : t.type === 'Checklist' ? '✅' : '👥';
         var clientPart = (t.client && t.client !== '-') ? ' for <b>' + t.client + '</b>' : '';
-        var timeVal = t.time || t.completedTime || t.plannedDate || '';
+            var timeVal = hasRealTime(t.completedTime) ? t.completedTime : ('Today' + (t.plannedDate ? ' (' + t.plannedDate + ')' : ''));
         return '<div style="display:flex;align-items:center;gap:12px;padding:11px 16px;border-bottom:1px solid #f3f4f6">' +
           '<div style="width:34px;height:34px;border-radius:10px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:15px;' + typeTagStyle(t.type) + '">' + icon + '</div>' +
           '<div style="flex:1;font-size:13px;color:#374151">"' + t.task + '" completed by <b>' + t.doer + '</b>' + clientPart + '</div>' +
@@ -3482,21 +3500,63 @@ function renderClByDoer(rows) {
     }).join('') || '<tr><td colspan="7" style="text-align:center;color:#bbb;padding:20px">No checklist data for this week</td></tr>';
   }
   // ── FMS Steps Tab ─────────────────────────────────────────────────────────────
+      // ── FMS Type multi-select (checkbox) ──────────────────────────────────────────
+  var FMS_TYPE_LIST = [], FMS_TYPE_SEL = {}, FMS_TYPE_INIT = false;
+
+  function renderFmsTypeMenu() {
+    var menu = document.getElementById('fmsTypeMenu');
+    var btn = document.getElementById('fmsTypeBtn');
+    if (!menu || !btn) return;
+    var total = FMS_TYPE_LIST.length;
+    var picked = FMS_TYPE_LIST.filter(function(t) { return FMS_TYPE_SEL[t]; });
+    var allChecked = total > 0 && picked.length === total;
+
+    menu.innerHTML =
+      '<label class="ms-item ms-all"><input type="checkbox"' + (allChecked ? ' checked' : '') +
+      ' onchange="fmsTypeToggleAll(this.checked)"> Select All</label>' +
+      FMS_TYPE_LIST.map(function(t, i) {
+        return '<label class="ms-item"><input type="checkbox"' + (FMS_TYPE_SEL[t] ? ' checked' : '') +
+          ' onchange="fmsTypeToggle(' + i + ',this.checked)"> ' + celebEsc_(t) + '</label>';
+      }).join('');
+
+    if (!total || allChecked) btn.textContent = 'All Types';
+    else if (picked.length === 0) btn.textContent = 'None selected';
+    else if (picked.length === 1) btn.textContent = picked[0];
+    else btn.textContent = picked.length + ' types selected';
+  }
+  function fmsTypeToggle(i, on) {
+    FMS_TYPE_SEL[FMS_TYPE_LIST[i]] = !!on;
+    renderFmsTypeMenu();
+    applyFmsFilters();
+  }
+  function fmsTypeToggleAll(on) {
+    FMS_TYPE_LIST.forEach(function(t) { FMS_TYPE_SEL[t] = !!on; });
+    renderFmsTypeMenu();
+    applyFmsFilters();
+  }
+  function toggleFmsTypeMenu(e) {
+    e.stopPropagation();
+    document.getElementById('fmsTypeMenu').classList.toggle('show');
+  }
+  document.addEventListener('click', function() {
+    var m = document.getElementById('fmsTypeMenu');
+    if (m) m.classList.remove('show');
+  });
   function populateFmsFilters(opts) {
-    var typesSel = document.getElementById('fmsFilterType');
-    var doersSel = document.getElementById('fmsFilterDoer');
+       var doersSel = document.getElementById('fmsFilterDoer');
     var stepsSel = document.getElementById('fmsFilterStep');
-    var prevType = typesSel.value;
     var prevDoer = doersSel.value;
     var prevStep = stepsSel.value;
-  
-    typesSel.innerHTML = '<option value="All">All Types</option>';
-    (opts.types || []).forEach(function(t) {
-      var o = document.createElement('option');
-      o.value = t; o.textContent = t;
-      if (t === prevType) o.selected = true;
-      typesSel.appendChild(o);
+
+    var newTypes = opts.types || [];
+    var oldTypes = FMS_TYPE_LIST;
+    FMS_TYPE_LIST = newTypes.slice();
+    newTypes.forEach(function(t) {
+      // pehli baar sab selected; baad mein naya type aaye to wo bhi selected
+      if (!FMS_TYPE_INIT || oldTypes.indexOf(t) === -1) FMS_TYPE_SEL[t] = true;
     });
+    FMS_TYPE_INIT = true;
+    renderFmsTypeMenu();
   
     doersSel.innerHTML = '<option value="All">All Doers</option>';
     (opts.doers || []).forEach(function(d) {
@@ -3526,7 +3586,6 @@ function renderClByDoer(rows) {
   }
   
   function applyFmsFilters() {
-    var typeFilter = document.getElementById('fmsFilterType').value;
     var doerFilter = document.getElementById('fmsFilterDoer').value;
     var statusFilter = document.getElementById('fmsFilterStatus').value;
     var stepFilter = document.getElementById('fmsFilterStep').value;
@@ -3535,7 +3594,7 @@ function renderClByDoer(rows) {
     var totalPlan = 0, totalActual = 0, totalOnTime = 0, groupCount = 0;
   
     var html = groups.map(function(g) {
-      if (typeFilter !== 'All' && g.groupName !== typeFilter) return '';
+      if (FMS_TYPE_LIST.length && !FMS_TYPE_SEL[g.groupName]) return '';
       var filteredSteps = g.steps.filter(function(s) {
         if (doerFilter !== 'All' && s.doer !== doerFilter) return false;
         if (stepFilter !== 'All' && s.step !== stepFilter) return false;
@@ -3602,7 +3661,7 @@ function renderClByDoer(rows) {
     groups.forEach(function(g) {
       g.steps.forEach(function(s) {
         if (doerFilter !== 'All' && s.doer !== doerFilter) return;
-        if (typeFilter !== 'All' && g.groupName !== typeFilter) return;
+        if (FMS_TYPE_LIST.length && !FMS_TYPE_SEL[g.groupName]) return;
         allPlan += Number(s.plan) || 0;
         allActual += Number(s.actual) || 0;
       });
