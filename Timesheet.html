@@ -85,8 +85,8 @@ tr.detail td{background:#f8f9ff}
   <div class="page" id="p_staff">
     <h2>Staff-wise report</h2>
     <div class="sub">Worked time against time in office. Click a staff row to see the clients handled.</div>
-    <div class="tbox"><table><thead><tr><th>Staff</th><th>Worked</th><th>In office</th><th>Utilisation</th><th>Absent</th><th>Clients</th></tr></thead><tbody id="people"></tbody></table></div>
-    <div class="sub" style="margin-top:8px">In office = time between In1/Out1 and In2/Out2 each day from the Attendance sheet (lunch excluded). Utilisation = time booked in the timesheet / time in office. Under 50% is shown in amber, over 100% in red.</div>
+    <div class="tbox"><table><thead><tr><th>Staff</th><th>Worked</th><th>In office</th><th>Utilisation</th><th>Absent</th><th>Timesheet vs office</th><th>Clients</th></tr></thead><tbody id="people"></tbody></table></div>
+    <div class="sub" style="margin-top:8px">In office = time between In1/Out1 and In2/Out2 each day from the Attendance sheet (lunch excluded). Utilisation = time booked in the timesheet / time in office. Under 50% is shown in amber, over 105% in red. Booked vs office shows how much more (+) or less (-) time was booked in the timesheet than the staff member was in the office.</div>
   </div>
   
   <div class="page" id="p_types">
@@ -162,17 +162,20 @@ function renderStaff() {
   Object.keys(sc).forEach(function (k) { sc[k].sort(function (a, b) { return b[1] - a[1]; }); });
 
   el("people").innerHTML = R.staff.map(function (x, i) {
-    var util = x[2] > 0 ? Math.round(x[1] / x[2] * 100) : 0;
-    var cls = util < 50 ? "low" : (util > 100 ? "high" : "good");
+    var has = x[4] && x[2] > 0;
+    var util = has ? Math.round(x[1] / x[2] * 100) : null;
+    var cls = util === null ? "" : (util < 50 ? "low" : (util > 105 ? "high" : "good"));
+    var diff = x[1] - x[2];
+    var dtxt = !has ? "-" : (Math.abs(diff) < 1 ? "0" : (diff > 0 ? "+" : "-") + t(Math.abs(diff)));
     var list = sc[x[0]] || [];
     var ab = x[4] ? (x[3] + (x[3] === 1 ? " day" : " days")) : "No attendance data";
     return '<tr class="click" onclick="toggleRow(' + i + ')"><td class="nm">' + esc(x[0]) + '</td><td class="num">' + t(x[1]) +
-      '</td><td>' + t(x[2]) + '</td><td class="num ' + cls + '">' + util + '%</td><td>' + ab + '</td><td>' + list.length + ' (click to view)</td></tr>' +
-      '<tr class="detail" id="d_' + i + '"><td colspan="6">' +
+      '</td><td>' + (has ? t(x[2]) : "-") + '</td><td class="num ' + cls + '">' + (has ? util + "%" : "-") + '</td><td>' + ab +
+      '</td><td class="' + (util > 105 ? "high" : "") + '">' + dtxt + '</td><td>' + list.length + ' (click to view)</td></tr>' +
+      '<tr class="detail" id="d_' + i + '"><td colspan="7">' +
       (list.length ? chips(list) : '<span class="sub">No clients in this period.</span>') + '</td></tr>';
-  }).join("") || '<tr><td colspan="6" class="empty">No staff found.</td></tr>';
+  }).join("") || '<tr><td colspan="7" class="empty">No staff found.</td></tr>';
 }
-
 /* ---------- Page 3: work types ---------- */
 function renderTypes() {
   var max = Math.max.apply(null, R.types.map(function (x) { return x[1]; }).concat(1));
