@@ -185,7 +185,7 @@ function closeM() { el("modal").style.display = "none"; }
 document.addEventListener("keydown", function (e) {
   if (e.key !== "Escape") return;
   if (el("modal2").style.display === "flex") closeM2(); else closeM();
-});, function (e) { if (e.key === "Escape") closeM(); });
+});
 
 var CUR = { name: "", list: [] };
 
