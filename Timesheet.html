@@ -1,384 +1,238 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<base target="_top">
-<meta charset="UTF-8">
+<meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Task Dashboard – Timesheet</title>
+<meta name="robots" content="noindex, nofollow">
+<title>Timesheet Reports</title>
 <style>
-  *{box-sizing:border-box}
-  body{margin:0;font-family:Segoe UI,Roboto,Arial,sans-serif;background:#eef3fb;color:#14284b;padding:16px}
-  .bar,.panel{background:#fff;border-radius:14px;box-shadow:0 2px 10px rgba(20,40,80,.08);padding:14px 18px}
-  .bar{display:flex;flex-wrap:wrap;gap:16px;align-items:center}
-  .bar label{font-weight:600}
-  .bar .f{display:flex;align-items:center;gap:8px}
-  select,input{padding:9px 12px;border:1px solid #cfd8e8;border-radius:10px;font-size:15px;background:#fff;color:#14284b}
-  select:disabled{background:#eef1f7;color:#14284b;opacity:1}
-  button{cursor:pointer;font-size:15px;border-radius:10px;border:1px solid #cfd8e8;padding:9px 16px;background:#fff;color:#0b2a6b;font-weight:600}
-  .apply{background:#0b3a8c;color:#fff;border-color:#0b3a8c;padding:9px 26px}
-  .apply:hover{background:#0a2f72}
-
-  /* searchable client dropdown */
-  .combo{position:relative;width:340px}
-  .combo input{width:100%;padding-right:34px;cursor:pointer}
-  .combo::after{content:"▾";position:absolute;right:12px;top:50%;transform:translateY(-50%);pointer-events:none;color:#5a6b8c}
-  .list{position:absolute;top:100%;left:0;right:0;margin-top:4px;max-height:300px;overflow-y:auto;background:#fff;border:1px solid #cfd8e8;border-radius:10px;box-shadow:0 8px 24px rgba(20,40,80,.18);z-index:50}
-  .list div{padding:9px 12px;font-size:14.5px;cursor:pointer;border-bottom:1px solid #f0f3f9}
-  .list div:hover,.list div.hl{background:#e3ecfb}
-  .list div.sel{font-weight:700;color:#0b3a8c}
-  .list .none{color:#5a6b8c;cursor:default}
-
-  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:10px 0}
-  .card{border-radius:10px;padding:8px 14px}
-  .card small{font-size:13px;font-weight:600;display:block}
-  .card b{font-size:20px}
-  .c1{background:#dfeafb}.c2{background:#d9f5e3}.c3{background:#fdeacb}.c4{background:#e8e0fb}
-  .tabs{display:flex;gap:10px;margin-bottom:14px;flex-wrap:wrap}
-  .head{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px}
-  .head h2{margin:0;font-size:22px}
-  .wrap{overflow-x:auto;border:1px solid #e2e8f3;border-radius:12px}
-  table{width:100%;border-collapse:collapse;min-width:760px}
-  th{background:#0b3a8c;color:#fff;text-align:left;padding:13px 12px;font-size:15px}
-  td{padding:11px 12px;border-bottom:1px solid #e8edf6;font-size:15px;vertical-align:top}
-  tr:nth-child(even) td{background:#f8faff}
-  tr.grp td{background:#e3ecfb!important;font-weight:700}
-  tr.tot td{background:#f0f4fb!important;font-weight:700}
-  .st{display:inline-block;padding:5px 14px;border-radius:8px;font-weight:600;font-size:14px}
-  .done{background:#d6f5df;color:#14733a}
-  .prog{background:#fdeabf;color:#a85d00}
-  .pend{background:#fde0e0;color:#c62828}
-  .msg{padding:30px;text-align:center;color:#5a6b8c}
-  .rad{display:inline-flex;align-items:center;gap:6px;font-weight:600;cursor:pointer;margin-right:16px;font-size:15px}
-  .rad input{width:16px;height:16px;padding:0;accent-color:#0b3a8c;cursor:pointer}
-  .sbar{display:flex;flex-wrap:wrap;gap:16px;align-items:center;margin-bottom:12px}
-  .sbar .f{display:flex;align-items:center;gap:8px}
-  .sbar label{font-weight:600}
-  td.nw{white-space:nowrap}
-  .hide{display:none}
+:root{--ink:#14213d;--blue:#1d3fbf;--line:#c9d3ea;--paper:#eef2fb;--mute:#6b7280}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:14px/1.5 "Segoe UI",Arial,sans-serif}
+header{background:var(--blue);color:#fff;padding:18px 24px}
+h1{margin:0;font-size:22px}
+main{max-width:1200px;margin:auto;padding:16px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+input,select,button{font:inherit;padding:7px 10px;border:1px solid var(--line);border-radius:6px;background:#fff;color:var(--ink)}
+button{cursor:pointer}
+#show{background:var(--blue);color:#fff}
+#sum{font-size:16px;margin:16px 0 10px}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.tabs button{border-radius:8px;padding:9px 16px;font-weight:600}
+.tabs button.on{background:var(--blue);color:#fff;border-color:var(--blue)}
+.page{display:none;background:#fff;border:1px solid var(--line);border-radius:8px;padding:12px 16px}
+.page h2{font-size:16px;margin:0 0 4px}
+.sub{color:var(--mute);font-size:12px;margin-bottom:10px}
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+.tools input{min-width:240px}
+.tbox{max-height:620px;overflow:auto;border:1px solid var(--line);border-radius:6px}
+table{width:100%;border-collapse:collapse}
+th{position:sticky;top:0;background:#e3e9f8;text-align:left;padding:8px 10px;font-size:13px;z-index:1;white-space:nowrap}
+td{padding:7px 10px;border-top:1px solid var(--line);vertical-align:top}
+td.nm{font-weight:600;min-width:200px}
+td.num{white-space:nowrap;font-weight:600}
+.meter{width:130px;height:9px;background:#e5e7eb;border-radius:6px;overflow:hidden}
+.meter i{display:block;height:100%;background:var(--blue)}
+.chip{display:inline-block;background:var(--paper);border:1px solid var(--line);border-radius:99px;padding:1px 9px;margin:2px 4px 2px 0;font-size:12px;white-space:nowrap}
+.chip b{font-weight:700}
+.low{color:#b45309}.high{color:#b91c1c}.good{color:#15803d}
+tr.click{cursor:pointer}
+tr.click:hover td{background:#f4f7ff}
+tr.detail{display:none}
+tr.detail td{background:#f8f9ff}
+.empty{padding:16px;color:var(--mute)}
+@media(max-width:700px){.meter{width:70px}}
 </style>
 </head>
 <body>
-
-<div class="bar">
-  <div class="f"><label for="clientBox">Client</label>
-    <div class="combo">
-      <input id="clientBox" placeholder="All Clients" autocomplete="off">
-      <div id="clientList" class="list hide"></div>
-    </div>
+<header><h1>Timesheet Reports</h1></header>
+<main>
+  <div class="bar">
+    <label>From <input type="date" id="from"></label>
+    <label>To <input type="date" id="to"></label>
+    <select id="staff"><option value="">All staff</option></select>
+    <button id="show" onclick="load()">Show</button>
+    <button onclick="preset('today')">Today</button>
+    <button onclick="preset('week')">Last 7 days</button>
+    <button onclick="preset('month')">This month</button>
+    <button onclick="preset('last')">Last month</button>
   </div>
-  <div class="f"><label for="emp">Employee</label>
-    <select id="emp"><option value="">All Employees</option></select></div>
-  <div class="f"><label for="from">From</label><input type="date" id="from">
-    <label for="to">To</label><input type="date" id="to"></div>
-  <button class="apply" id="apply">Apply</button>
-</div>
+  <p id="sum"></p>
 
-<div class="cards">
-  <div class="card c1"><small>Total Work Items</small><b id="sTotal">0</b></div>
-  <div class="card c2"><small>Completed</small><b id="sDone">0</b></div>
-  <div class="card c3"><small>Pending</small><b id="sPend">0</b></div>
-  <div class="card c4"><small>Total Time Spent</small><b id="sTime">0 hrs 00 mins</b></div>
-</div>
-
-<div class="tabs">
-  <label class="rad"><input type="radio" name="tab" value="hist" checked> Client Wise History</label>
-  <label class="rad"><input type="radio" name="tab" value="summ"> Employee Wise Summary</label>
-  <label class="rad"><input type="radio" name="tab" value="staff"> Staff Wise View</label>
-</div>
-
-<div class="panel">
-  <div id="histBox">
-    <div class="head">
-      <h2 id="title">Work History – All Clients</h2>
-      <div><span style="margin-right:10px;font-weight:600">View:</span>
-        <label class="rad"><input type="radio" name="view" value="client" checked> Client Wise (All Employees)</label>
-        <label class="rad"><input type="radio" name="view" value="emp"> Employee Wise (Selected Client)</label></div>
-    </div>
-    <div class="wrap"><table id="histTbl"></table></div>
+  <div class="tabs">
+    <button data-t="clients" class="on" onclick="tab('clients')">1. Client-wise</button>
+    <button data-t="staff" onclick="tab('staff')">2. Staff-wise</button>
+    <button data-t="types" onclick="tab('types')">3. Work type</button>
+    <button data-t="daily" onclick="tab('daily')">4. Daily</button>
   </div>
 
-  <div id="staffBox" class="hide">
-    <div class="head"><h2>Staff Wise View</h2></div>
-    <div class="sbar">
-      <div class="f"><label for="sfStaff">Staff</label>
-        <select id="sfStaff"><option value="">Select staff</option></select></div>
-      <div class="f"><label for="sfFrom">From</label><input type="date" id="sfFrom">
-        <label for="sfTo">To</label><input type="date" id="sfTo"></div>
-      <button class="apply" id="sfShow">Show</button>
+  <div class="page" id="p_clients" style="display:block">
+    <h2>Client-wise report</h2>
+    <div class="sub">Time spent on each client, with the staff who worked on it.</div>
+    <div class="tools">
+      <input id="q" placeholder="Search client" oninput="renderClients()">
+      <select id="sort" onchange="renderClients()">
+        <option value="time">Most time first</option>
+        <option value="az">Client name A to Z</option>
+      </select>
+      <span class="sub" id="ccount"></span>
     </div>
-    <div class="cards">
-      <div class="card c1"><small>Total Slots</small><b id="sfTotal">0</b></div>
-      <div class="card c2"><small>Completed</small><b id="sfDone">0</b></div>
-      <div class="card c3"><small>Pending</small><b id="sfPend">0</b></div>
-      <div class="card c4"><small>Time Spent</small><b id="sfTime">0 hrs 00 mins</b></div>
-    </div>
-    <div class="wrap"><table id="staffTbl"><tr><td class="msg">Select staff and date, then click Show.</td></tr></table></div>
+    <div class="tbox"><table><thead><tr><th>#</th><th>Client</th><th>Total time</th><th></th><th>Staff-wise time</th></tr></thead><tbody id="clients"></tbody></table></div>
   </div>
 
-  <div id="summBox" class="hide">
-    <div class="head"><h2>Employee Wise Summary</h2></div>
-    <div class="wrap"><table id="summTbl"></table></div>
+  <div class="page" id="p_staff">
+    <h2>Staff-wise report</h2>
+    <div class="sub">Worked time against available time. Click a staff row to see the clients handled.</div>
+    <div class="tbox"><table><thead><tr><th>Staff</th><th>Worked</th><th>Available</th><th>Utilisation</th><th>Absent</th><th>Clients</th></tr></thead><tbody id="people"></tbody></table></div>
+    <div class="sub" style="margin-top:8px">Available time = working days (Sundays and holidays excluded, absent days deducted) x 8 hours. Under 50% is shown in amber, over 95% in red.</div>
   </div>
-</div>
+
+  <div class="page" id="p_types">
+    <h2>Work type report</h2>
+    <div class="sub">Time spent on each type of work, with the staff who did it.</div>
+    <div class="tbox"><table><thead><tr><th>#</th><th>Work type</th><th>Total time</th><th></th><th>Staff-wise time</th></tr></thead><tbody id="types"></tbody></table></div>
+  </div>
+
+  <div class="page" id="p_daily">
+    <h2>Daily report</h2>
+    <div class="sub">Total time booked each day, with the staff-wise split. Latest day first.</div>
+    <div class="tbox"><table><thead><tr><th>Date</th><th>Total time</th><th></th><th>Staff-wise time</th></tr></thead><tbody id="daily"></tbody></table></div>
+  </div>
+</main>
 
 <script>
-const $ = id => document.getElementById(id);
-const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-let RAW = [], VIEW = 'client', TAB = 'hist';
-let CLIENTS = [], CLIENT = '';   // CLIENT = selected client ('' means all)
-let STAFF = [], ME = {};
+/* ===== PASTE YOUR APPS SCRIPT WEB APP URL HERE (ends with /exec) ===== */
+var API_URL = "https://script.google.com/macros/s/AKfycbwqTPbGFiSPh6iXohp9LFOGOahkIuGiYz-jT-ZXZVSGPxfoXX7DvtgJ9LbO2ugEJUGTdA/exec";
+/* ===================================================================== */
 
-const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const fmtDate = iso => { if (!iso) return ''; const [y,m,d] = iso.split('-'); return `${d}-${MON[+m-1]}-${y}`; };
-function fmtMins(m){
-  const h = Math.floor(m/60), r = m%60;
-  return `${h} ${h===1?'hr':'hrs'} ${String(r).padStart(2,'0')} mins`;
-}
-function statusInfo(s){
-  const t = String(s).toLowerCase();
-  if (['done','completed','complete'].includes(t)) return ['done','✔ Done',true];
-  if (t.includes('progress')) return ['prog','⏳ In Progress',false];
-  return ['pend','◔ '+(s||'Pending'),false];
-}
+var R = null;
+function el(id) { return document.getElementById(id); }
+function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
 
-function fyStart(){ const n = new Date(); return n.getMonth() >= 3 ? n.getFullYear() : n.getFullYear()-1; }
-function setDefaultDates(){
-  const y = fyStart();
-  $('from').value = `${y}-04-01`;
-  $('to').value = `${y+1}-03-31`;
+// minutes -> "1 hr 30 min"
+function t(m) {
+  var n = Math.round(m);
+  if (!m) return "0 min";
+  if (n < 1) return "< 1 min";
+  var h = Math.floor(n / 60), r = n % 60, p = [];
+  if (h) p.push(h + " hr");
+  if (r) p.push(r + " min");
+  return p.join(" ");
 }
+function chips(list) {
+  if (!list || !list.length) return "";
+  return list.map(function (s) { return '<span class="chip">' + esc(s[0]) + ' <b>' + t(s[1]) + '</b></span>'; }).join("");
+}
+function meter(v, max) { return '<div class="meter"><i style="width:' + Math.max(2, v / max * 100) + '%"></i></div>'; }
+function dmy(iso) { return iso.split("-").reverse().join("-"); }
 
-function api(params){
-  return new Promise((resolve, reject) => {
-    google.script.run
-      .withSuccessHandler(j => (j && j.error) ? reject(new Error(j.error)) : resolve(j))
-      .withFailureHandler(e => reject(new Error(e.message)))
-      .apiCall(params);
+function tab(name) {
+  ["clients", "staff", "types", "daily"].forEach(function (k) {
+    el("p_" + k).style.display = k === name ? "block" : "none";
+    document.querySelector('[data-t="' + k + '"]').className = k === name ? "on" : "";
   });
 }
 
-async function loadMeta(){
-  const m = await api({action:'meta'});
-  CLIENTS = m.clients;
-  STAFF = m.staff;
-  ME = m.me || {};
-  $('emp').innerHTML = '<option value="">All Employees</option>' + m.staff.map(s => `<option value="${esc(s)}">${esc(s)}</option>`).join('');
-  if (!ME.isAdmin && m.staff.length){ $('emp').value = m.staff[0]; $('emp').disabled = true; }
+/* ---------- Page 1: clients ---------- */
+function renderClients() {
+  if (!R) return;
+  var q = el("q").value.toLowerCase();
+  var list = R.clients.filter(function (x) { return x[0].toLowerCase().indexOf(q) >= 0; });
+  if (el("sort").value === "az") list = list.slice().sort(function (a, b) { return a[0].localeCompare(b[0]); });
+  var max = Math.max.apply(null, R.clients.map(function (x) { return x[1]; }).concat(1));
+  el("clients").innerHTML = list.map(function (x, i) {
+    return '<tr><td>' + (i + 1) + '</td><td class="nm">' + esc(x[0]) + '</td><td class="num">' + t(x[1]) + '</td><td>' +
+      meter(x[1], max) + '</td><td>' + chips(x[2]) + '</td></tr>';
+  }).join("") || '<tr><td colspan="5" class="empty">No data for this period. Try different dates.</td></tr>';
+  el("ccount").textContent = list.length + " of " + R.clients.length + " clients";
 }
 
-async function loadData(){
-  const from = $('from').value, to = $('to').value;
-  if (from && to && from > to){ setMsg('The "From" date cannot be later than the "To" date.'); return; }
-  setMsg('Loading data...');
-  try {
-    const j = await api({action:'data', client:CLIENT, from, to});
-    RAW = j.rows;
-    render();
-  } catch(e){ setMsg('Error: ' + e.message); }
+/* ---------- Page 2: staff ---------- */
+function toggleRow(i) {
+  var e = el("d_" + i);
+  e.style.display = e.style.display === "table-row" ? "none" : "table-row";
 }
-function setMsg(t){
-  $('histTbl').innerHTML = `<tr><td class="msg">${esc(t)}</td></tr>`;
-  $('summTbl').innerHTML = '';
+function renderStaff() {
+  var sc = {};   // staff -> [[client, minutes]]
+  R.clients.forEach(function (c) {
+    c[2].forEach(function (s) { (sc[s[0]] = sc[s[0]] || []).push([c[0], s[1]]); });
+  });
+  Object.keys(sc).forEach(function (k) { sc[k].sort(function (a, b) { return b[1] - a[1]; }); });
+
+  el("people").innerHTML = R.staff.map(function (x, i) {
+    var util = x[2] > 0 ? Math.round(x[1] / x[2] * 100) : 0;
+    var cls = util < 50 ? "low" : (util > 95 ? "high" : "good");
+    var list = sc[x[0]] || [];
+    var ab = x[4] ? (x[3] + (x[3] === 1 ? " day" : " days")) : "No attendance data";
+    return '<tr class="click" onclick="toggleRow(' + i + ')"><td class="nm">' + esc(x[0]) + '</td><td class="num">' + t(x[1]) +
+      '</td><td>' + t(x[2]) + '</td><td class="num ' + cls + '">' + util + '%</td><td>' + ab + '</td><td>' + list.length + ' (click to view)</td></tr>' +
+      '<tr class="detail" id="d_' + i + '"><td colspan="6">' +
+      (list.length ? chips(list) : '<span class="sub">No clients in this period.</span>') + '</td></tr>';
+  }).join("") || '<tr><td colspan="6" class="empty">No staff found.</td></tr>';
 }
 
-function filtered(){
-  const e = $('emp').value;
-  return e ? RAW.filter(r => r.staff === e) : RAW;
+/* ---------- Page 3: work types ---------- */
+function renderTypes() {
+  var max = Math.max.apply(null, R.types.map(function (x) { return x[1]; }).concat(1));
+  el("types").innerHTML = R.types.map(function (x, i) {
+    return '<tr><td>' + (i + 1) + '</td><td class="nm">' + esc(x[0]) + '</td><td class="num">' + t(x[1]) + '</td><td>' +
+      meter(x[1], max) + '</td><td>' + chips(x[2]) + '</td></tr>';
+  }).join("") || '<tr><td colspan="5" class="empty">No data for this period. Try different dates.</td></tr>';
 }
 
-function render(){
-  const rows = filtered();
-  const done = rows.filter(r => statusInfo(r.status)[2]).length;
-  const mins = rows.reduce((a,r) => a + r.mins, 0);
-  $('sTotal').textContent = rows.length;
-  $('sDone').textContent = done;
-  $('sPend').textContent = rows.length - done;
-  $('sTime').textContent = fmtMins(mins);
-  $('title').textContent = 'Work History – ' + (CLIENT || 'All Clients');
-  renderHist(rows);
-  renderSumm(rows);
+/* ---------- Page 4: daily ---------- */
+function renderDaily() {
+  var list = R.daily.slice().reverse();
+  var max = Math.max.apply(null, R.daily.map(function (x) { return x[1]; }).concat(1));
+  el("daily").innerHTML = list.map(function (x) {
+    var wd = new Date(x[0] + "T12:00:00").toLocaleDateString("en-IN", { weekday: "short" });
+    return '<tr><td class="nm">' + dmy(x[0]) + ' <span class="sub">' + wd + '</span></td><td class="num">' + t(x[1]) + '</td><td>' +
+      meter(x[1], max) + '</td><td>' + chips(x[2]) + '</td></tr>';
+  }).join("") || '<tr><td colspan="4" class="empty">No data for this period. Try different dates.</td></tr>';
 }
 
-function rowHtml(r, i, showClient){
-  const [cls, label] = statusInfo(r.status);
-  return `<tr><td>${i}</td><td>${fmtDate(r.date)}</td><td>${esc(r.slot)}</td>
-    ${showClient ? `<td>${esc(r.client)}</td>` : ''}
-    <td>${esc(r.staff)}</td><td>${esc(r.type)}</td><td>${esc(r.task)}</td>
-    <td>${fmtMins(r.mins)}</td><td><span class="st ${cls}">${label}</span></td></tr>`;
+function render(r) {
+  R = r;
+  el("from").value = r.from;
+  el("to").value = r.to;
+  var cur = el("staff").value;
+  el("staff").innerHTML = '<option value="">All staff</option>' + r.names.map(function (n) { return "<option>" + esc(n) + "</option>"; }).join("");
+  el("staff").value = cur;
+  el("sum").textContent = t(r.total) + " booked, " + r.clients.length + " clients, " + r.entries + " entries, " + r.days + " working days" +
+    (r.attTill ? ". Attendance available till " + dmy(r.attTill) : ". No attendance data for this period");
+  renderClients(); renderStaff(); renderTypes(); renderDaily();
 }
 
-function renderHist(rows){
-  const t = $('histTbl');
-  if (!rows.length){ t.innerHTML = '<tr><td class="msg">No records found for the selected filters.</td></tr>'; return; }
-  const showClient = !CLIENT;
-  const cols = showClient ? 9 : 8;
-  let h = `<tr><th>#</th><th>Date</th><th>Time Slot</th>${showClient?'<th>Client</th>':''}<th>Employee</th><th>Work Type</th><th>Task Description</th><th>Time Spent</th><th>Status</th></tr>`;
-  if (VIEW === 'client') {
-    rows.forEach((r,i) => h += rowHtml(r, i+1, showClient));
-  } else {
-    const g = {};
-    rows.forEach(r => (g[r.staff || '—'] = g[r.staff || '—'] || []).push(r));
-    Object.keys(g).sort().forEach(s => {
-      const list = g[s], m = list.reduce((a,r) => a + r.mins, 0);
-      h += `<tr class="grp"><td colspan="${cols}">${esc(s)} — ${list.length} item${list.length===1?'':'s'}, ${fmtMins(m)}</td></tr>`;
-      list.forEach((r,i) => h += rowHtml(r, i+1, showClient));
+function load() {
+  if (!API_URL || API_URL.indexOf("PASTE_") === 0) { el("sum").textContent = "API_URL is not set in index.html."; return; }
+  el("sum").textContent = "Loading...";
+  var url = API_URL + "?from=" + encodeURIComponent(el("from").value) +
+    "&to=" + encodeURIComponent(el("to").value) +
+    "&staff=" + encodeURIComponent(el("staff").value);
+  fetch(url)
+    .then(function (r) { return r.json(); })
+    .then(function (res) {
+      if (!res.ok) { el("sum").textContent = res.msg; return; }
+      render(res.data);
+    })
+    .catch(function () {
+      el("sum").textContent = "Could not load the report. Check the web app URL and that access is set to Anyone.";
     });
-  }
-  t.innerHTML = h;
 }
 
-function renderSumm(rows){
-  const g = {};
-  rows.forEach(r => {
-    const k = r.staff || '—';
-    g[k] = g[k] || {n:0, d:0, m:0};
-    g[k].n++; g[k].m += r.mins;
-    if (statusInfo(r.status)[2]) g[k].d++;
-  });
-  const keys = Object.keys(g).sort();
-  if (!keys.length){ $('summTbl').innerHTML = '<tr><td class="msg">No records found for the selected filters.</td></tr>'; return; }
-  let h = '<tr><th>#</th><th>Employee</th><th>Total Items</th><th>Completed</th><th>Pending</th><th>Time Spent</th></tr>';
-  let T = {n:0,d:0,m:0};
-  keys.forEach((k,i) => {
-    const x = g[k]; T.n += x.n; T.d += x.d; T.m += x.m;
-    h += `<tr><td>${i+1}</td><td>${esc(k)}</td><td>${x.n}</td><td>${x.d}</td><td>${x.n-x.d}</td><td>${fmtMins(x.m)}</td></tr>`;
-  });
-  h += `<tr class="tot"><td></td><td>Total</td><td>${T.n}</td><td>${T.d}</td><td>${T.n-T.d}</td><td>${fmtMins(T.m)}</td></tr>`;
-  $('summTbl').innerHTML = h;
+function preset(p) {
+  var n = new Date();
+  var f = function (d) { return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); };
+  var a = n, b = n;
+  if (p === "week") a = new Date(n.getFullYear(), n.getMonth(), n.getDate() - 6);
+  else if (p === "month") a = new Date(n.getFullYear(), n.getMonth(), 1);
+  else if (p === "last") { a = new Date(n.getFullYear(), n.getMonth() - 1, 1); b = new Date(n.getFullYear(), n.getMonth(), 0); }
+  el("from").value = f(a);
+  el("to").value = f(b);
+  load();
 }
 
-// ===== Searchable client dropdown =====
-const box = $('clientBox'), list = $('clientList');
-let hlIndex = -1, visible = [];
-
-function showList(filterText){
-  const q = (filterText || '').trim().toLowerCase();
-  visible = [''].concat(CLIENTS).filter(c => c === '' ? (!q || 'all clients'.includes(q)) : c.toLowerCase().includes(q));
-  hlIndex = -1;
-  if (!visible.length){
-    list.innerHTML = '<div class="none">No matching client</div>';
-  } else {
-    list.innerHTML = visible.map((c,i) =>
-      `<div data-i="${i}" class="${c === CLIENT ? 'sel' : ''}">${c === '' ? 'All Clients' : esc(c)}</div>`).join('');
-  }
-  list.classList.remove('hide');
-}
-function hideList(){
-  list.classList.add('hide');
-  box.value = CLIENT || 'All Clients';
-}
-function chooseClient(c){
-  CLIENT = c;
-  hideList();
-  box.blur();
-  loadData();
-}
-function moveHl(d){
-  const items = list.querySelectorAll('div[data-i]');
-  if (!items.length) return;
-  hlIndex = (hlIndex + d + items.length) % items.length;
-  items.forEach(x => x.classList.remove('hl'));
-  items[hlIndex].classList.add('hl');
-  items[hlIndex].scrollIntoView({block:'nearest'});
-}
-
-box.addEventListener('focus', () => { box.select(); showList(''); });
-box.addEventListener('click', () => { if (list.classList.contains('hide')) { box.select(); showList(''); } });
-box.addEventListener('input', () => showList(box.value));
-box.addEventListener('keydown', e => {
-  if (e.key === 'ArrowDown'){ e.preventDefault(); moveHl(1); }
-  else if (e.key === 'ArrowUp'){ e.preventDefault(); moveHl(-1); }
-  else if (e.key === 'Enter'){
-    e.preventDefault();
-    if (visible.length) chooseClient(visible[hlIndex >= 0 ? hlIndex : 0]);
-  }
-  else if (e.key === 'Escape'){ hideList(); box.blur(); }
-});
-list.addEventListener('mousedown', e => {
-  const el = e.target.closest('div[data-i]');
-  if (!el) return;
-  e.preventDefault();
-  chooseClient(visible[+el.dataset.i]);
-});
-box.addEventListener('blur', hideList);
-
-// ===== Staff Wise View =====
-function todayIso(){
-  const d = new Date();
-  return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
-}
-function numCell(s, sep){
-  const a = String(s || '').split(sep);
-  if (a.length < 2) return esc(s || '');
-  return a.map((x,i) => (i+1) + '. ' + esc(x.trim())).join('<br>');
-}
-function initStaff(){
-  const sel = $('sfStaff');
-  if (sel.options.length <= 1 && STAFF.length){
-    sel.innerHTML = '<option value="">Select staff</option>' + STAFF.map(s => `<option value="${esc(s)}">${esc(s)}</option>`).join('');
-  }
-  if (!$('sfFrom').value){ $('sfFrom').value = todayIso(); $('sfTo').value = todayIso(); }
-  if (!ME.isAdmin && STAFF.length){ sel.value = STAFF[0]; sel.disabled = true; }
-}
-function staffMsg(t){ $('staffTbl').innerHTML = `<tr><td class="msg">${esc(t)}</td></tr>`; }
-async function loadStaff(){
-  const s = $('sfStaff').value, from = $('sfFrom').value, to = $('sfTo').value;
-  if (!s){ staffMsg('Please select a staff member.'); return; }
-  if (from && to && from > to){ staffMsg('The "From" date cannot be later than the "To" date.'); return; }
-  staffMsg('Loading data...');
-  try {
-    const j = await api({action:'data', client:'', from, to});
-    renderStaff(j.rows.filter(r => r.staff === s));
-  } catch(e){ staffMsg('Error: ' + e.message); }
-}
-function renderStaff(rows){
-  const done = rows.filter(r => statusInfo(r.status)[2] && r.type !== 'LUNCH BREAK').length;
-  const mins = rows.reduce((a,r) => a + r.mins, 0);
-  $('sfTotal').textContent = rows.length;
-  $('sfDone').textContent = done;
-  $('sfPend').textContent = rows.filter(r => !statusInfo(r.status)[2]).length;
-  $('sfTime').textContent = fmtMins(mins);
-  if (!rows.length){ staffMsg('No records found for the selected staff and dates.'); return; }
-  let h = '<tr><th>#</th><th>Time Slot</th><th>Client</th><th>Work Type</th><th>Task Description</th><th>Time Spent</th><th>Status</th></tr>';
-  const g = {};
-  rows.forEach(r => (g[r.date] = g[r.date] || []).push(r));
-  Object.keys(g).sort().forEach(d => {
-    const list = g[d], m = list.reduce((a,r) => a + r.mins, 0);
-    h += `<tr class="grp"><td colspan="7">${fmtDate(d)} — ${list.length} slot${list.length===1?'':'s'}, ${fmtMins(m)}</td></tr>`;
-    list.forEach((r,i) => {
-      const [cls, label] = statusInfo(r.status);
-      h += `<tr><td>${i+1}</td><td class="nw">${esc(r.slot)}</td><td>${numCell(r.client, ', ')}</td>
-        <td>${numCell(r.type, ', ')}</td><td>${numCell(r.task, ' | ')}</td>
-        <td class="nw">${fmtMins(r.mins)}</td><td><span class="st ${cls}">${label}</span></td></tr>`;
-    });
-  });
-  $('staffTbl').innerHTML = h;
-}
-$('sfShow').addEventListener('click', loadStaff);
-$('sfStaff').addEventListener('change', loadStaff);
-
-// ===== Other events =====
-$('emp').addEventListener('change', render);
-$('apply').addEventListener('click', loadData);
-document.querySelectorAll('input[name="view"]').forEach(b => b.addEventListener('change', () => {
-  VIEW = b.value; render();
-}));
-document.querySelectorAll('input[name="tab"]').forEach(b => b.addEventListener('change', () => {
-  TAB = b.value;
-  $('histBox').classList.toggle('hide', TAB !== 'hist');
-  $('summBox').classList.toggle('hide', TAB !== 'summ');
-  $('staffBox').classList.toggle('hide', TAB !== 'staff');
-  document.querySelector('.bar').classList.toggle('hide', TAB === 'staff');
-  document.querySelector('.cards').classList.toggle('hide', TAB === 'staff');
-  if (TAB === 'staff') initStaff();
-}));
-
-(async function(){
-  setDefaultDates();
-  box.value = 'All Clients';
-  try { await loadMeta(); } catch(e){ setMsg('Unable to load client and employee lists: ' + e.message); return; }
-  loadData();
-})();
+preset("month");
 </script>
 </body>
 </html>
