@@ -266,7 +266,7 @@ var reqId = 0;
 function load() {
   if (!API_URL || API_URL.indexOf("PASTE_") === 0) { el("sum").textContent = "API_URL is not set in index.html."; return; }
   var my = ++reqId;                         // only the latest request is used
-  el("sum").textContent = "Loading the report. This may take up to 20 seconds...";
+el("sum").textContent = "Loading report...";
   el("show").disabled = true;
   document.body.classList.add("busy");
 
