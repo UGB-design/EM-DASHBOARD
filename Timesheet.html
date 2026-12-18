@@ -59,6 +59,7 @@ tr.detail td{background:#f8f9ff}
 .kpi span{display:block;font-size:11px;font-weight:700;letter-spacing:.05em;color:var(--mute)}
 .kpi b{font-size:18px;color:var(--blue)}
 th,.page h2,.tabs button{text-transform:uppercase}
+  body.busy .page{opacity:.4;pointer-events:none}
 </style>
 </head>
 <body>
@@ -261,20 +262,40 @@ function render(r) {
     : '<span class="high">Warning: tab totals do not match. Please check the Master sheet.</span>';
 }
 
+var reqId = 0;
 function load() {
   if (!API_URL || API_URL.indexOf("PASTE_") === 0) { el("sum").textContent = "API_URL is not set in index.html."; return; }
-  el("sum").textContent = "Loading...";
+  var my = ++reqId;                         // only the latest request is used
+  el("sum").textContent = "Loading the report. This may take up to 20 seconds...";
+  el("show").disabled = true;
+  document.body.classList.add("busy");
+
   var url = API_URL + "?from=" + encodeURIComponent(el("from").value) +
     "&to=" + encodeURIComponent(el("to").value) +
     "&staff=" + encodeURIComponent(el("staff").value);
-  fetch(url)
+
+  var ctl = new AbortController();
+  var timer = setTimeout(function () { ctl.abort(); }, 90000);   // stop waiting after 90 seconds
+
+  fetch(url, { signal: ctl.signal })
     .then(function (r) { return r.json(); })
     .then(function (res) {
+      if (my !== reqId) return;
       if (!res.ok) { el("sum").textContent = res.msg; return; }
       render(res.data);
     })
-    .catch(function () {
-      el("sum").textContent = "Could not load the report. Check the web app URL and that access is set to Anyone.";
+    .catch(function (e) {
+      if (my !== reqId) return;
+      el("sum").textContent = e.name === "AbortError"
+        ? "The server is taking too long to respond. Please click Show to try again."
+        : "Could not load the report. Please check your internet connection and the web app URL, then try again.";
+    })
+    .finally(function () {
+      clearTimeout(timer);
+      if (my === reqId) {
+        el("show").disabled = false;
+        document.body.classList.remove("busy");
+      }
     });
 }
 
