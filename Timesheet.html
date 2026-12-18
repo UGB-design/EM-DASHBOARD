@@ -57,7 +57,8 @@ tr.detail td{background:#f8f9ff}
     <button onclick="preset('month')">This month</button>
     <button onclick="preset('last')">Last month</button>
   </div>
-  <p id="sum"></p>
+<p id="sum"></p>
+<p id="chk" style="margin:0 0 10px;font-size:13px"></p>
 
   <div class="tabs">
     <button data-t="clients" class="on" onclick="tab('clients')">1. Client-wise</button>
@@ -201,6 +202,12 @@ function render(r) {
   el("sum").textContent = t(r.total) + " booked, " + r.clients.length + " clients, " + r.entries + " entries, " + r.days + " working days" +
     (r.attTill ? ". Attendance available till " + dmy(r.attTill) : ". No attendance data for this period");
   renderClients(); renderStaff(); renderTypes(); renderDaily();
+  var s = function (a) { return a.reduce(function (n, x) { return n + x[1]; }, 0); };
+  var tol = 1 + 0.06 * (r.clients.length + r.types.length + r.daily.length + r.staff.length);
+  var same = [s(r.clients), s(r.types), s(r.daily), s(r.staff)].every(function (v) { return Math.abs(v - r.total) <= tol; });
+  el("chk").innerHTML = same
+    ? '<span class="good">Check passed: Client-wise, Staff-wise, Work type and Daily totals all match.</span>'
+    : '<span class="high">Warning: tab totals do not match. Please check the Master sheet.</span>';
 }
 
 function load() {
