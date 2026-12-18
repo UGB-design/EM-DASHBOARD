@@ -91,9 +91,9 @@ tr.detail td{background:#f8f9ff}
 
   <div class="page" id="p_staff">
     <h2>Staff-wise report</h2>
-    <div class="sub">Worked time against time in office. Click a staff row to see the clients handled.</div>
-       <div class="tbox"><table><thead><tr><th>Staff</th><th>Timesheet</th><th>In office</th><th>Utilisation</th><th>Absent</th><th>Difference</th><th>Clients</th></tr></thead><tbody id="people"></tbody></table></div>
-    <div class="sub" style="margin-top:8px">In office = time between In1/Out1 and In2/Out2 each day from the Attendance sheet (lunch excluded). Utilisation = time booked in the timesheet / time in office. Under 50% is shown in amber, over 105% in red. Difference shows how much more or less time is booked in the timesheet than the staff member was in the office. Click a staff row to see the day-wise details.</div>
+    <div class="sub">Timesheet hours compared with attendance (in office) hours. Click a staff row for day-wise details and clients.</div>
+    <div class="tbox"><table><thead><tr><th>EMPLOYEE</th><th>TIMESHEET</th><th>ATTENDANCE (IN OFFICE)</th><th>BASIC HOURS (WORKING DAYS x 8)</th><th>ABSENT DAYS</th><th>DIFF (TIMESHEET - ATTENDANCE)</th><th>CLIENTS</th></tr></thead><tbody id="people"></tbody></table></div>
+       <div class="sub" style="margin-top:8px">TIMESHEET = hours booked by the staff in the timesheet dashboard. ATTENDANCE (IN OFFICE) = time between In1/Out1 and In2/Out2 each day from the Attendance sheet, lunch excluded. BASIC HOURS = working days x 8 hours (Sundays and holidays excluded). DIFF = TIMESHEET minus ATTENDANCE: + means more time is booked than the staff member was in the office, - means less. Red means the timesheet is more than 5% above attendance.</div>
   </div>
   
   <div class="page" id="p_types">
@@ -158,32 +158,26 @@ function renderClients() {
 
 /* ---------- Page 2: staff ---------- */
 var SC = {};
-function diffText(diff, has) {
+function dtext(diff, has) {
   if (!has) return "-";
-  if (Math.abs(diff) < 1) return "Same";
-  return t(Math.abs(diff)) + (diff > 0 ? " more" : " less");
+  if (Math.abs(diff) < 1) return "0";
+  return (diff > 0 ? "+" : "-") + t(Math.abs(diff));
 }
 function closeM() { el("modal").style.display = "none"; }
 document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeM(); });
 
 function openStaff(i) {
-  var x = R.staff[i], has = x[4] && x[2] > 0;
-  var days = ((R.perDay || {})[x[0]] || []).slice().reverse();
-  var rows = days.map(function (d) {
-    var dh = d[2] > 0, diff = d[1] - d[2];
-    return '<tr><td>' + dmy(d[0]) + '</td><td class="num">' + t(d[1]) + '</td><td>' + (dh ? t(d[2]) : "No punch") +
-      '</td><td class="' + (dh && diff > 30 ? "high" : "") + '">' + diffText(diff, dh) + '</td></tr>';
-  }).join("") || '<tr><td colspan="4" class="empty">No entries in this period.</td></tr>';
+  var x = R.staff[i];
+  var list = SC[x[0]] || [];
   el("mtitle").textContent = x[0];
-  el("mbody").innerHTML =
-    '<div class="msum"><span>Worked (timesheet): <b>' + t(x[1]) + '</b></span><span>In office: <b>' + (has ? t(x[2]) : "-") +
-    '</b></span><span>Absent: <b>' + (x[4] ? x[3] + " day(s)" : "No attendance data") + '</b></span></div>' +
-    '<h3>Day-wise</h3><div class="tbox" style="max-height:300px"><table><thead><tr><th>Date</th><th>Timesheet</th><th>In office</th><th>Difference</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
-    '<div class="sub" style="margin-top:6px">Difference: "more" means the timesheet has more time booked than the staff member was in the office.</div>' +
-    '<h3>Clients handled</h3>' + ((SC[x[0]] || []).length ? chips(SC[x[0]]) : '<span class="sub">No clients in this period.</span>');
+  el("mbody").innerHTML = list.length
+    ? '<div class="tbox" style="max-height:60vh"><table><thead><tr><th>CLIENT</th><th>TIME</th></tr></thead><tbody>' +
+      list.map(function (c) {
+        return '<tr><td class="nm">' + esc(c[0]) + '</td><td class="num">' + t(c[1]) + '</td></tr>';
+      }).join("") + '</tbody></table></div>'
+    : '<div class="empty">No clients in this period.</div>';
   el("modal").style.display = "flex";
 }
-
 function renderStaff() {
   SC = {};
   R.clients.forEach(function (c) {
@@ -193,12 +187,10 @@ function renderStaff() {
 
   el("people").innerHTML = R.staff.map(function (x, i) {
     var has = x[4] && x[2] > 0;
-    var util = has ? Math.round(x[1] / x[2] * 100) : null;
-    var cls = util === null ? "" : (util < 50 ? "low" : (util > 105 ? "high" : "good"));
-    var ab = x[4] ? (x[3] + (x[3] === 1 ? " day" : " days")) : "No attendance data";
+    var over = has && x[1] / x[2] > 1.05;
     return '<tr class="click" onclick="openStaff(' + i + ')"><td class="nm">' + esc(x[0]) + '</td><td class="num">' + t(x[1]) +
-      '</td><td>' + (has ? t(x[2]) : "-") + '</td><td class="num ' + cls + '">' + (has ? util + "%" : "-") + '</td><td>' + ab +
-      '</td><td class="' + (util > 105 ? "high" : "") + '">' + diffText(x[1] - x[2], has) + '</td><td>' + (SC[x[0]] || []).length + ' (click to view)</td></tr>';
+      '</td><td>' + (has ? t(x[2]) : "-") + '</td><td>' + t(R.days * 480) + '</td><td>' + (x[4] ? x[3] : "-") +
+      '</td><td class="' + (over ? "high" : "") + '">' + dtext(x[1] - x[2], has) + '</td><td>' + (SC[x[0]] || []).length + ' (click to view)</td></tr>';
   }).join("") || '<tr><td colspan="7" class="empty">No staff found.</td></tr>';
 }
 /* ---------- Page 3: work types ---------- */
@@ -228,7 +220,7 @@ function render(r) {
   var cur = el("staff").value;
   el("staff").innerHTML = '<option value="">All staff</option>' + r.names.map(function (n) { return "<option>" + esc(n) + "</option>"; }).join("");
   el("staff").value = cur;
-   el("sum").textContent = "Period: " + dmy(r.from) + " to " + dmy(r.to) + " (" + r.days + " working days)  |  Hours logged by staff: " + t(r.total) +
+   el("sum").textContent = "Period: " + dmy(r.from) + " to " + dmy(r.to) + " (" + r.days + " working days)  |  Timesheet hours: " + t(r.total) +
     "  |  Clients worked on: " + r.clients.length + "  |  Timesheet entries: " + r.entries +
     (r.attTill ? "  |  Attendance updated up to " + dmy(r.attTill) : "  |  Attendance not available for this period");
   renderClients(); renderStaff(); renderTypes(); renderDaily();
