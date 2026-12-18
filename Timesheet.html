@@ -59,6 +59,7 @@ tr.detail td{background:#f8f9ff}
   </div>
 <p id="sum"></p>
 <p id="chk" style="margin:0 0 10px;font-size:13px"></p>
+<p id="chk" style="margin:0 0 10px;font-size:13px"></p>
 
   <div class="tabs">
     <button data-t="clients" class="on" onclick="tab('clients')">1. Client-wise</button>
@@ -83,11 +84,11 @@ tr.detail td{background:#f8f9ff}
 
   <div class="page" id="p_staff">
     <h2>Staff-wise report</h2>
-    <div class="sub">Worked time against available time. Click a staff row to see the clients handled.</div>
-    <div class="tbox"><table><thead><tr><th>Staff</th><th>Worked</th><th>Available</th><th>Utilisation</th><th>Absent</th><th>Clients</th></tr></thead><tbody id="people"></tbody></table></div>
-    <div class="sub" style="margin-top:8px">Available time = working days (Sundays and holidays excluded, absent days deducted) x 8 hours. Under 50% is shown in amber, over 95% in red.</div>
+    <div class="sub">Worked time against time in office. Click a staff row to see the clients handled.</div>
+    <div class="tbox"><table><thead><tr><th>Staff</th><th>Worked</th><th>In office</th><th>Utilisation</th><th>Absent</th><th>Clients</th></tr></thead><tbody id="people"></tbody></table></div>
+    <div class="sub" style="margin-top:8px">In office = time between In1/Out1 and In2/Out2 each day from the Attendance sheet (lunch excluded). Utilisation = time booked in the timesheet / time in office. Under 50% is shown in amber, over 100% in red.</div>
   </div>
-
+  
   <div class="page" id="p_types">
     <h2>Work type report</h2>
     <div class="sub">Time spent on each type of work, with the staff who did it.</div>
@@ -162,7 +163,7 @@ function renderStaff() {
 
   el("people").innerHTML = R.staff.map(function (x, i) {
     var util = x[2] > 0 ? Math.round(x[1] / x[2] * 100) : 0;
-    var cls = util < 50 ? "low" : (util > 95 ? "high" : "good");
+    var cls = util < 50 ? "low" : (util > 100 ? "high" : "good");
     var list = sc[x[0]] || [];
     var ab = x[4] ? (x[3] + (x[3] === 1 ? " day" : " days")) : "No attendance data";
     return '<tr class="click" onclick="toggleRow(' + i + ')"><td class="nm">' + esc(x[0]) + '</td><td class="num">' + t(x[1]) +
@@ -199,14 +200,15 @@ function render(r) {
   var cur = el("staff").value;
   el("staff").innerHTML = '<option value="">All staff</option>' + r.names.map(function (n) { return "<option>" + esc(n) + "</option>"; }).join("");
   el("staff").value = cur;
-  el("sum").textContent = t(r.total) + " booked, " + r.clients.length + " clients, " + r.entries + " entries, " + r.days + " working days" +
-    (r.attTill ? ". Attendance available till " + dmy(r.attTill) : ". No attendance data for this period");
+   el("sum").textContent = "Period: " + dmy(r.from) + " to " + dmy(r.to) + " (" + r.days + " working days)  |  Hours logged by staff: " + t(r.total) +
+    "  |  Clients worked on: " + r.clients.length + "  |  Timesheet entries: " + r.entries +
+    (r.attTill ? "  |  Attendance updated up to " + dmy(r.attTill) : "  |  Attendance not available for this period");
   renderClients(); renderStaff(); renderTypes(); renderDaily();
   var s = function (a) { return a.reduce(function (n, x) { return n + x[1]; }, 0); };
   var tol = 1 + 0.06 * (r.clients.length + r.types.length + r.daily.length + r.staff.length);
   var same = [s(r.clients), s(r.types), s(r.daily), s(r.staff)].every(function (v) { return Math.abs(v - r.total) <= tol; });
   el("chk").innerHTML = same
-    ? '<span class="good">Check passed: Client-wise, Staff-wise, Work type and Daily totals all match.</span>'
+        ? ''
     : '<span class="high">Warning: tab totals do not match. Please check the Master sheet.</span>';
 }
 
