@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
+<meta charset="utf-8"> 
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>Timesheet Reports</title>
@@ -60,6 +60,11 @@ tr.detail td{background:#f8f9ff}
 .kpi b{font-size:18px;color:var(--blue)}
 th,.page h2,.tabs button{text-transform:uppercase}
   body.busy .page{opacity:.4;pointer-events:none}
+  #modal2{display:none;position:fixed;inset:0;background:rgba(20,33,61,.55);align-items:center;justify-content:center;z-index:60;padding:16px}
+tr.cl{cursor:pointer}
+tr.cl:hover td{background:#f4f7ff}
+td.desc{white-space:pre-wrap;min-width:220px}
+.msub{color:var(--mute);font-size:13px;margin-bottom:10px}
 </style>
 </head>
 <body>
@@ -121,6 +126,7 @@ th,.page h2,.tabs button{text-transform:uppercase}
   </div>
 </main>
 <div id="modal" onclick="if(event.target===this)closeM()"><div class="mbox"><div class="mhead"><h2 id="mtitle"></h2><button onclick="closeM()">Close</button></div><div id="mbody"></div></div></div>
+<div id="modal2" onclick="if(event.target===this)closeM2()"><div class="mbox"><div class="mhead"><h2 id="mtitle2"></h2><button onclick="closeM2()">Close</button></div><div class="msub" id="msub2"></div><div id="mbody2"></div></div></div>
 <script>
 /* ===== PASTE YOUR APPS SCRIPT WEB APP URL HERE (ends with /exec) ===== */
 var API_URL = "https://script.google.com/macros/s/AKfycbwqTPbGFiSPh6iXohp9LFOGOahkIuGiYz-jT-ZXZVSGPxfoXX7DvtgJ9LbO2ugEJUGTdA/exec";
@@ -176,19 +182,61 @@ function dtext(diff, has) {
   return (diff > 0 ? "+" : "-") + t(Math.abs(diff));
 }
 function closeM() { el("modal").style.display = "none"; }
-document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeM(); });
+document.addEventListener("keydown", function (e) {
+  if (e.key !== "Escape") return;
+  if (el("modal2").style.display === "flex") closeM2(); else closeM();
+});, function (e) { if (e.key === "Escape") closeM(); });
+
+var CUR = { name: "", list: [] };
 
 function openStaff(i) {
   var x = R.staff[i];
   var list = SC[x[0]] || [];
+  CUR = { name: x[0], list: list };
   el("mtitle").textContent = x[0];
   el("mbody").innerHTML = list.length
-    ? '<div class="tbox" style="max-height:60vh"><table><thead><tr><th>CLIENT</th><th>TIME</th></tr></thead><tbody>' +
-      list.map(function (c) {
-        return '<tr><td class="nm">' + esc(c[0]) + '</td><td class="num">' + t(c[1]) + '</td></tr>';
+    ? '<div class="msub">Click a client to see the task details.</div>' +
+      '<div class="tbox" style="max-height:60vh"><table><thead><tr><th>CLIENT</th><th>TIME</th></tr></thead><tbody>' +
+      list.map(function (c, j) {
+        return '<tr class="cl" onclick="openClient(' + j + ')"><td class="nm">' + esc(c[0]) + '</td><td class="num">' + t(c[1]) + '</td></tr>';
       }).join("") + '</tbody></table></div>'
     : '<div class="empty">No clients in this period.</div>';
   el("modal").style.display = "flex";
+}
+
+function closeM2() { el("modal2").style.display = "none"; }
+
+function openClient(j) {
+  var c = CUR.list[j];
+  if (!c) return;
+  el("mtitle2").textContent = c[0];
+  el("msub2").textContent = "Employee: " + CUR.name;
+  el("mbody2").innerHTML = '<div class="empty">Loading details...</div>';
+  el("modal2").style.display = "flex";
+
+  var url = API_URL + "?action=detail" +
+    "&from=" + encodeURIComponent(R.from) +
+    "&to=" + encodeURIComponent(R.to) +
+    "&staff=" + encodeURIComponent(CUR.name) +
+    "&client=" + encodeURIComponent(c[0]);
+
+  fetch(url)
+    .then(function (r) { return r.json(); })
+    .then(function (res) {
+      if (!res.ok) { el("mbody2").innerHTML = '<div class="empty">' + esc(res.msg) + '</div>'; return; }
+      var d = res.data;
+      el("mbody2").innerHTML = d.rows.length
+        ? '<div class="msub">Total time: <b>' + t(d.total) + '</b> &nbsp;|&nbsp; Entries: <b>' + d.rows.length + '</b></div>' +
+          '<div class="tbox" style="max-height:60vh"><table><thead><tr><th>DATE</th><th>WORK TYPE</th><th>TASK DESCRIPTION</th><th>TIME</th></tr></thead><tbody>' +
+          d.rows.map(function (r) {
+            return '<tr><td class="num">' + dmy(r[0]) + '</td><td class="nm">' + esc(r[1]) + '</td><td class="desc">' +
+              (r[2] ? esc(r[2]) : '<span class="sub">No description</span>') + '</td><td class="num">' + t(r[3]) + '</td></tr>';
+          }).join("") + '</tbody></table></div>'
+        : '<div class="empty">No task details found for this client.</div>';
+    })
+    .catch(function () {
+      el("mbody2").innerHTML = '<div class="empty">Could not load the details. Please check your internet connection and try again.</div>';
+    });
 }
 function renderStaff() {
   SC = {};
