@@ -93,7 +93,7 @@ tr.detail td{background:#f8f9ff}
     <h2>Staff-wise report</h2>
     <div class="sub">Timesheet hours compared with attendance (in office) hours. Click a staff row for day-wise details and clients.</div>
     <div class="tbox"><table><thead><tr><th>EMPLOYEE</th><th>TIMESHEET</th><th>ATTENDANCE (IN OFFICE)</th><th>BASIC HOURS (WORKING DAYS x 8)</th><th>ABSENT DAYS</th><th>DIFF (TIMESHEET - ATTENDANCE)</th><th>CLIENTS</th></tr></thead><tbody id="people"></tbody></table></div>
-       <div class="sub" style="margin-top:8px">TIMESHEET = hours booked by the staff in the timesheet dashboard. ATTENDANCE (IN OFFICE) = time between In1/Out1 and In2/Out2 each day from the Attendance sheet, lunch excluded. BASIC HOURS = working days x 8 hours (Sundays and holidays excluded). DIFF = TIMESHEET minus ATTENDANCE: + means more time is booked than the staff member was in the office, - means less. Red means the timesheet is more than 5% above attendance.</div>
+          <div class="sub" style="margin-top:8px">TIMESHEET = hours booked by the staff in the timesheet dashboard. ATTENDANCE = time in office from the punches, lunch excluded. BASIC HOURS = (working days - absent days) x 8 hours. STATUS: OT is shown only when attendance is more than basic hours. Every 30 minutes is 1 slot: "slots not updated" means attendance is higher than the timesheet, "slots extra updated" means the timesheet is higher than attendance. Click a staff row to see the clients.</div>
   </div>
   
   <div class="page" id="p_types">
@@ -187,10 +187,24 @@ function renderStaff() {
 
   el("people").innerHTML = R.staff.map(function (x, i) {
     var has = x[4] && x[2] > 0;
-    var over = has && x[1] / x[2] > 1.05;
+    var basic = (R.days - (x[4] ? x[3] : 0)) * 480;
+    var st = "-";
+    if (has) {
+      var lines = [];
+      var d = x[2] - basic;                                   // OT only
+      if (d >= 1) lines.push('<span class="good">OT ' + t(d) + '</span>');
+
+      var gap = x[2] - x[1];                                  // attendance vs timesheet
+      var n = Math.round(Math.abs(gap) / 30);                 // 1 slot = 30 minutes
+      var word = n === 1 ? " slot" : " slots";
+      if (n < 1) lines.push('<span class="good">Updated</span>');
+      else if (gap > 0) lines.push('<span class="low" title="' + t(gap) + ' not booked">' + n + word + ' not updated</span>');
+      else lines.push('<span class="high" title="' + t(-gap) + ' more than attendance">' + n + word + ' extra updated</span>');
+      st = lines.join("<br>");
+    }
     return '<tr class="click" onclick="openStaff(' + i + ')"><td class="nm">' + esc(x[0]) + '</td><td class="num">' + t(x[1]) +
-      '</td><td>' + (has ? t(x[2]) : "-") + '</td><td>' + t(R.days * 480) + '</td><td>' + (x[4] ? x[3] : "-") +
-      '</td><td class="' + (over ? "high" : "") + '">' + dtext(x[1] - x[2], has) + '</td><td>' + (SC[x[0]] || []).length + ' (click to view)</td></tr>';
+      '</td><td>' + (has ? t(x[2]) : "-") + '</td><td>' + t(basic) + '</td><td>' + (x[4] ? x[3] : "-") +
+      '</td><td>' + st + '</td><td>' + (SC[x[0]] || []).length + '</td></tr>';
   }).join("") || '<tr><td colspan="7" class="empty">No staff found.</td></tr>';
 }
 /* ---------- Page 3: work types ---------- */
