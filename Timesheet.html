@@ -9,9 +9,12 @@
 :root{--ink:#14213d;--blue:#1d3fbf;--line:#c9d3ea;--paper:#eef2fb;--mute:#6b7280}
 *{box-sizing:border-box}
 body{margin:0;background:var(--paper);color:var(--ink);font:14px/1.5 "Segoe UI",Arial,sans-serif}
-header{background:var(--blue);color:#fff;padding:18px 24px}
-h1{margin:0;font-size:22px}
-main{max-width:1200px;margin:auto;padding:16px}
+header{background:var(--blue);color:#fff;padding:20px 24px;text-align:center}
+.firm{font-size:26px;font-weight:700;letter-spacing:.06em}
+h1{margin:4px 0 0;font-size:15px;font-weight:500;letter-spacing:.2em;text-transform:uppercase;opacity:.9}
+main{max-width:1200px;margin:auto;padding:20px 16px}
+.bar{justify-content:center;background:#fff;border:1px solid var(--line);border-radius:8px;padding:12px}
+.tabs{justify-content:center}
 .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 input,select,button{font:inherit;padding:7px 10px;border:1px solid var(--line);border-radius:6px;background:#fff;color:var(--ink)}
 button{cursor:pointer}
@@ -49,7 +52,9 @@ tr.detail td{background:#f8f9ff}
 .mhead button{font-weight:700}
 .msum{display:flex;flex-wrap:wrap;gap:8px 22px;margin-bottom:12px;font-size:13px}
 .mbox h3{font-size:14px;margin:14px 0 6px}
-.kpis{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0 10px}
+.kpis{background:#fff;border:1px solid var(--line);border-left:5px solid var(--blue);border-radius:8px;padding:12px 18px;margin:16px 0 10px;font-size:14px;line-height:1.9}
+.kpis .row b{color:var(--blue)}
+.kpis .row{display:block}
 .kpi{background:#fff;border:1px solid var(--line);border-top:4px solid var(--blue);border-radius:8px;padding:8px 16px;min-width:150px}
 .kpi span{display:block;font-size:11px;font-weight:700;letter-spacing:.05em;color:var(--mute)}
 .kpi b{font-size:18px;color:var(--blue)}
@@ -57,12 +62,15 @@ th,.page h2,.tabs button{text-transform:uppercase}
 </style>
 </head>
 <body>
-<header><h1>Timesheet Reports</h1></header>
+<header>
+  <div class="firm">UMESH BOLMAL &amp; ASSOCIATES</div>
+  <h1>Timesheet Report</h1>
+</header>
 <main>
   <div class="bar">
     <label>From <input type="date" id="from"></label>
     <label>To <input type="date" id="to"></label>
-    <select id="staff"><option value="">ALL EMPLOYEES</option></select>
+    <select id="staff"><option value="">All Employees</option></select>
     <button id="show" onclick="load()">show</button>
     <button onclick="preset('today')">Today</button>
     <button onclick="preset('week')">Last 7 days</button>
@@ -71,8 +79,6 @@ th,.page h2,.tabs button{text-transform:uppercase}
   </div>
 <div id="sum" class="kpis"></div>
 <p id="chk" style="margin:0 0 10px;font-size:13px"></p>
-<p id="chk" style="margin:0 0 10px;font-size:13px"></p>
-
   <div class="tabs">
     <button data-t="clients" class="on" onclick="tab('clients')">1. Client-wise</button>
     <button data-t="staff" onclick="tab('staff')">2. Employee-wise</button>
@@ -95,7 +101,7 @@ th,.page h2,.tabs button{text-transform:uppercase}
   </div>
 
   <div class="page" id="p_staff">
-    <h2>Staff-wise report</h2>
+    <h2>Employee-wise report</h2>
     <div class="sub">Timesheet hours compared with attendance hours. Click an Employee row to see the clients.</div>
     <div class="tbox"><table><thead><tr><th>EMPLOYEE</th><th>TIMESHEET</th><th>ATTENDANCE</th><th>BASIC HOURS</th><th>ABSENT DAYS</th><th>STATUS</th><th>CLIENTS</th></tr></thead><tbody id="people"></tbody></table></div>
           <div class="sub" style="margin-top:8px">TIMESHEET = hours booked by the employee in the timesheet dashboard. ATTENDANCE = time in office from the punches, lunch excluded. BASIC HOURS = (working days - absent days) x 8 hours. STATUS: OT is shown only when attendance is more than basic hours. Every 30 minutes is 1 slot: "slots not updated" means attendance is higher than the timesheet, "slots extra updated" means the timesheet is higher than attendance. Click a staff row to see the clients.</div>
@@ -237,16 +243,15 @@ function render(r) {
   el("from").value = r.from;
   el("to").value = r.to;
   var cur = el("staff").value;
-  el("staff").innerHTML = '<option value="">All staff</option>' + r.names.map(function (n) { return "<option>" + esc(n) + "</option>"; }).join("");
+  el("staff").innerHTML = '<option value="">All Employees</option>' + r.names.map(function (n) { return "<option>" + esc(n) + "</option>"; }).join("");
   el("staff").value = cur;
-   var kp = function (label, val) { return '<div class="kpi"><span>' + label + '</span><b>' + val + '</b></div>'; };
+    var ln = function (label, val) { return '<span class="row">' + label + ': <b>' + val + '</b></span>'; };
   el("sum").innerHTML =
-    kp("PERIOD", r.from === r.to ? dmy(r.from) : dmy(r.from) + " TO " + dmy(r.to)) +
-    kp("WORKING DAYS", r.days) +
-    kp("TIMESHEET HOURS", t(r.total)) +
-    kp("CLIENTS WORKED ON", r.clients.length) +
-    kp("TIMESHEET ENTRIES", r.entries) +
-    kp("ATTENDANCE", r.attTill ? "UPDATED UP TO " + dmy(r.attTill) : "NOT AVAILABLE");
+    ln("Working days", r.days) +
+    ln("Timesheet hours", t(r.total)) +
+    ln("Clients worked on", r.clients.length) +
+    ln("Timesheet entries", r.entries) +
+    ln("Attendance", r.attTill ? "updated up to " + dmy(r.attTill) : "not available");
   renderClients(); renderStaff(); renderTypes(); renderDaily();
   var s = function (a) { return a.reduce(function (n, x) { return n + x[1]; }, 0); };
   var tol = 1 + 0.06 * (r.clients.length + r.types.length + r.daily.length + r.staff.length);
