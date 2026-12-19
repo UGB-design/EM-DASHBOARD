@@ -110,6 +110,8 @@ body.lock{overflow:hidden}
 .user b{display:block;font-size:17px}
 .user small{font-size:13px;color:#d6e6f3}
 @media(max-width:800px){.user{display:none}}
+.chip.clk{cursor:pointer}
+.chip.clk:hover{background:#dff0fb;border-color:var(--teal)}
 </style>
 </head>
 <body>
@@ -343,11 +345,52 @@ function renderStaff() {
   }).join("") || '<tr><td colspan="7" class="empty">No employee found.</td></tr>';
 }
 
+function typeChips(i, list) {
+  return (list || []).map(function (s, j) {
+    return '<span class="chip clk" onclick="openType(' + i + ',' + j + ')">' + esc(s[0]) + ' <b>' + t(s[1]) + '</b></span>';
+  }).join("");
+}
+
+function openType(i, j) {
+  var ty = R.types[i], s = ty && ty[2][j];
+  if (!s) return;
+  var tok = ++CTOK;
+  el("mtitle2").textContent = ty[0];
+  el("msub2").textContent = "Employee: " + s[0];
+  el("mbody2").innerHTML = '<div class="empty">Loading details...</div>';
+  el("modal2").style.display = "flex"; syncLock();
+
+  loadDetail(s[0])
+    .then(function (d) {
+      if (tok !== CTOK) return;
+      var rows = [];
+      Object.keys(d.clients || {}).forEach(function (c) {
+        d.clients[c].forEach(function (r) {
+          if (String(r[1]).toUpperCase().trim() === ty[0]) rows.push([r[0], c, r[2], r[3]]);
+        });
+      });
+      rows.sort(function (a, b) { return a[0] < b[0] ? -1 : (a[0] > b[0] ? 1 : 0); });
+      var total = rows.reduce(function (n, r) { return n + r[3]; }, 0);
+      el("mbody2").innerHTML = rows.length
+        ? '<div class="msub">Total time: <b>' + t(total) + '</b> &nbsp;|&nbsp; Entries: <b>' + rows.length + '</b></div>' +
+          '<div class="tbox" style="max-height:60vh"><table><thead><tr><th>DATE</th><th>CLIENT</th><th>TASK DESCRIPTION</th><th>TIME</th></tr></thead><tbody>' +
+          rows.map(function (r) {
+            return '<tr><td class="num">' + dmy(r[0]) + '</td><td class="nm">' + esc(r[1]) + '</td><td class="desc">' +
+              (r[2] ? esc(r[2]) : '<span class="sub">No description</span>') + '</td><td class="num">' + t(r[3]) + '</td></tr>';
+          }).join("") + '</tbody></table></div>'
+        : '<div class="empty">No task details found.</div>';
+    })
+    .catch(function () {
+      if (tok !== CTOK) return;
+      el("mbody2").innerHTML = '<div class="empty">Could not load the details. Please close this window and try again.</div>';
+    });
+}
+
 function renderTypes() {
   var max = Math.max.apply(null, R.types.map(function (x) { return x[1]; }).concat(1));
   el("types").innerHTML = R.types.map(function (x, i) {
     return '<tr><td>' + (i + 1) + '</td><td class="nm">' + esc(x[0]) + '</td><td class="num">' + t(x[1]) + '</td><td>' +
-      meter(x[1], max) + '</td><td>' + chips(x[2]) + '</td></tr>';
+      meter(x[1], max) + '</td><td>' + typeChips(i, x[2]) + '</td></tr>';
   }).join("") || '<tr><td colspan="5" class="empty">No data for this period. Try different dates.</td></tr>';
 }
 
