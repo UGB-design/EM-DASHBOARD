@@ -114,6 +114,7 @@ body.lock{overflow:hidden}
 @media(max-width:800px){.user #user{display:none}}
 .chip.clk{cursor:pointer}
 .chip.clk:hover{background:#dff0fb;border-color:var(--teal)}
+.pl{font-weight:700;color:var(--teal);text-decoration:underline;cursor:pointer}
 </style>
 </head>
 <body>
@@ -144,7 +145,8 @@ body.lock{overflow:hidden}
     <button data-t="staff" onclick="tab('staff')">2. Employee-wise</button>
     <button data-t="types" onclick="tab('types')">3. Work type</button>
    <button data-t="daily" onclick="tab('daily')">4. Daily</button>
-    <button data-t="hist" onclick="tab('hist')">5. Client history</button>
+   <button data-t="hist" onclick="tab('hist')">5. Client history</button>
+    <button data-t="board" onclick="tab('board')">6. Employee board</button>
   </div>
 
   <div class="page" id="p_clients" style="display:block">
@@ -190,6 +192,17 @@ body.lock{overflow:hidden}
     <div class="tbox"><table><thead><tr><th>#</th><th>Date</th><th>Time slot</th><th>Client</th><th>Employee</th><th>Work type</th><th>Task description</th><th>Time spent</th><th>Status</th></tr></thead><tbody id="hbody"></tbody></table></div>
     <div class="hmore" id="hmore"></div>
   </div>
+<div class="page" id="p_board">
+    <div class="ph"><h2>Employee status board</h2><div class="sub">Timesheet slots filled on the selected date. Click a pending number to see the pending slots.</div></div>
+    <div class="tools">
+      <label>Date <input type="date" id="bdate"></label>
+      <button id="bshow" class="pb" style="background:var(--teal);color:#fff;font-weight:700" onclick="loadBoard()">Show</button>
+      <button class="pb" onclick="bpre(0)">Today</button>
+      <button class="pb" onclick="bpre(1)">Yesterday</button>
+    </div>
+    <div class="tools"><span id="bsum" style="font-weight:600"></span></div>
+    <div class="tbox"><table><thead><tr><th>#</th><th>Employee</th><th>Total slots</th><th>Filled</th><th>Pending</th><th>Hours done</th><th>Progress</th><th>Status</th></tr></thead><tbody id="bbody"></tbody></table></div>
+  </div>
 </main>
 <div id="modal" onclick="if(event.target===this)closeM()"><div class="mbox"><div class="mhead"><h2 id="mtitle"></h2><button onclick="closeM()">Close</button></div><div id="mbody"></div></div></div>
 <div id="modal2" onclick="if(event.target===this)closeM2()"><div class="mbox"><div class="mhead"><h2 id="mtitle2"></h2><button onclick="closeM2()">Close</button></div><div class="msub" id="msub2"></div><div id="mbody2"></div></div></div>
@@ -219,8 +232,9 @@ function meter(v, max) { return '<div class="meter"><i style="width:' + Math.max
 function dmy(iso) { return iso.split("-").reverse().join("-"); }
 
 function tab(name) {
+  if (name === "board") loadBoard();
   if (name === "hist" && !H.loaded) hpre("lw");
-["clients", "staff", "types", "daily", "hist"].forEach(function (k) {
+["clients", "staff", "types", "daily", "board", "hist"].forEach(function (k) {
     el("p_" + k).style.display = k === name ? "block" : "none";
     document.querySelector('[data-t="' + k + '"]').className = k === name ? "on" : "";
   });
@@ -600,6 +614,71 @@ function showUser() {
   if (!nm) nm = EMAIL.split("@")[0].replace(/[._-]+/g, " ").replace(/\b\w/g, function (c) { return c.toUpperCase(); });
   el("user").innerHTML = '<span class="lg">LOGGED IN</span><b>' + esc(nm) + '</b><small>' + esc(EMAIL) + '</small>';
 }
+var B = { loaded: false, rows: [], sorted: [], date: "" }, BID = 0;
+
+function bpre(back) {
+  var d = new Date();
+  d.setDate(d.getDate() - back);
+  el("bdate").value = d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2);
+  loadBoard();
+}
+
+function loadBoard() {
+  if (!el("bdate").value) { bpre(0); return; }
+  var my = ++BID;
+  el("bsum").textContent = "Loading...";
+  el("bbody").innerHTML = '<tr><td colspan="8" class="empty">Loading status board...</td></tr>';
+  el("bshow").disabled = true;
+  fetch(API_URL + "?action=board&date=" + encodeURIComponent(el("bdate").value) + qe())
+    .then(function (r) { return r.json(); })
+    .then(function (res) {
+      if (my !== BID) return;
+      if (!res.ok) { el("bsum").textContent = ""; el("bbody").innerHTML = '<tr><td colspan="8" class="empty">' + esc(res.msg) + '</td></tr>'; return; }
+      B.rows = res.data.rows; B.date = res.data.date; B.loaded = true;
+      renderBoard();
+    })
+    .catch(function () {
+      if (my !== BID) return;
+      el("bsum").textContent = "";
+      el("bbody").innerHTML = '<tr><td colspan="8" class="empty">Could not load the status board. Please check your internet connection and try again.</td></tr>';
+    })
+    .finally(function () { if (my === BID) el("bshow").disabled = false; });
+}
+
+function renderBoard() {
+  var rows = B.rows.slice().sort(function (a, b) { return a[2] - b[2] || a[0].localeCompare(b[0]); });
+  B.sorted = rows;
+  var started = 0;
+  el("bbody").innerHTML = rows.map(function (x, i) {
+    if (x[2] > 0) started++;
+    var st;
+    if (!x[1]) st = '<span class="pill bad"><i>!</i><span>No slots (leave / holiday)</span></span>';
+    else if (!x[2]) st = '<span class="pill bad"><i>!</i><span>Not started</span></span>';
+    else if (x[2] >= x[1]) st = '<span class="pill ok"><i>&#10003;</i><span>Complete</span></span>';
+    else st = '<span class="pill warn"><i>!</i><span>In progress</span></span>';
+    var pc = x[1] ? Math.round(x[2] * 100 / x[1]) : 0;
+    return '<tr><td>' + (i + 1) + '</td><td class="nm">' + esc(x[0]) + '</td><td class="num">' + x[1] + '</td><td class="num">' + x[2] +
+      '</td><td class="num">' + (x[3] ? '<span class="pl" onclick="openPend(' + i + ')">' + x[3] + '</span>' : "0") +
+      '</td><td class="num">' + t(x[4]) + '</td><td><div class="meter" style="margin:auto"><i style="width:' + pc + '%"></i></div></td><td>' + st + '</td></tr>';
+  }).join("") || '<tr><td colspan="8" class="empty">No employees found.</td></tr>';
+  var d = dmy(B.date), nots = rows.length - started;
+  el("bsum").textContent = ADMIN
+    ? d + ": " + started + " employee" + (started === 1 ? " has" : "s have") + " filled the timesheet; " + nots + (nots === 1 ? " has" : " have") + " not started yet."
+    : d + ": " + (started ? "You have filled the timesheet." : "You have not started yet.");
+}
+
+function openPend(i) {
+  var x = B.sorted[i];
+  if (!x) return;
+  el("mtitle2").textContent = x[0];
+  el("msub2").textContent = "Pending slots on " + dmy(B.date) + " (" + x[3] + ")";
+  el("mbody2").innerHTML = '<div class="tbox" style="max-height:60vh"><table><thead><tr><th>#</th><th>PENDING TIME SLOT</th></tr></thead><tbody>' +
+    x[5].map(function (s, j) { return '<tr><td>' + (j + 1) + '</td><td class="nm">' + esc(s) + '</td></tr>'; }).join("") +
+    '</tbody></table></div>' +
+    (x[6] ? '<div class="sub" style="margin-top:8px">Note: one of the slots above is the lunch break, which is not counted in the pending number.</div>' : "");
+  el("modal2").style.display = "flex"; syncLock();
+}
+
 function enter(email) {
   EMAIL = email.trim().toLowerCase();
   ADMIN = ["raj@ugbolmalassociates.com", "akshata@ugbolmalassociates.com"].indexOf(EMAIL) >= 0;
