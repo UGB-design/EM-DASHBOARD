@@ -109,7 +109,9 @@ body.lock{overflow:hidden}
 .user .lg{display:block;font-size:11px;letter-spacing:.18em;color:#7fc3dc;font-weight:700}
 .user b{display:block;font-size:17px}
 .user small{font-size:13px;color:#d6e6f3}
-@media(max-width:800px){.user{display:none}}
+.user #out{margin-top:6px;padding:4px 16px;font-size:12px;font-weight:600;background:transparent;color:#fff;border:1px solid #7fc3dc;border-radius:99px}
+.user #out:hover{background:#0a7f9c;border-color:#0a7f9c}
+@media(max-width:800px){.user #user{display:none}}
 .chip.clk{cursor:pointer}
 .chip.clk:hover{background:#dff0fb;border-color:var(--teal)}
 </style>
@@ -121,7 +123,7 @@ body.lock{overflow:hidden}
  <svg class="logo" viewBox="0 0 92 56" aria-hidden="true"><path d="M37 14.5A19 19 0 1 0 37 41.5" fill="none" stroke="#fff" stroke-width="7.5" stroke-linecap="round"/><path d="M46 49L62 8l16 41" fill="none" stroke="#fff" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M50 37l9 8c5-14 16-26 31-33-13 3-24 12-31 24l-6-6z" fill="#3ecf8e"/></svg>
   <div class="vline"></div>
  <div><div class="firm">UMESH BOLMAL &amp; ASSOCIATES</div><h1>Timesheet Report</h1></div>
-  <div class="user" id="user"></div>
+<div class="user"><div id="user"></div><button id="out" onclick="signOut()" style="display:none">Sign out</button></div>
 </header>
 <main>
   <div class="bar">
@@ -134,7 +136,6 @@ body.lock{overflow:hidden}
     <button class="pb" onclick="preset('lw')">Last week</button>
     <button class="pb" onclick="preset('month')">This month</button>
 <button class="pb" onclick="preset('last')">Last month</button>
-    <button class="pb" id="out" onclick="signOut()" style="display:none">Sign out</button>
   </div>
   <div id="sum"></div>
   <p id="chk" style="margin:0 0 10px;font-size:13px;text-align:center"></p>
