@@ -101,6 +101,10 @@ body.lock{overflow:hidden}
 .gcard button{width:100%;background:var(--teal);color:#fff;border-color:var(--teal);font-weight:700;padding:10px}
 #gerr{color:#b91c1c;font-size:12px;margin:-4px 0 10px;display:none}
 @media(max-width:800px){.tag,.stripe{display:none}.firm{font-size:20px}header h1{font-size:12px}.meter{width:70px}header svg.logo{width:60px}}
+/* sticky table headings: the whole page scrolls, the heading stays at the top of the screen */
+.page{overflow:clip}
+.page .tbox{max-height:none;overflow:visible}
+@media(max-width:800px){.page .tbox{max-height:620px;overflow:auto}}
 </style>
 </head>
 <body>
@@ -161,15 +165,15 @@ body.lock{overflow:hidden}
 <div class="page" id="p_hist">
     <div class="ph"><h2>Client history</h2><div class="sub">Task-wise work history for the selected dates. Use the filters to narrow it down.</div></div>
     <div class="tools">
-      <label>From <input type="date" id="hfrom"></label>
+            <label>From <input type="date" id="hfrom"></label>
       <label>To <input type="date" id="hto"></label>
-      <select id="hemp" onchange="renderHist()" style="display:none"></select>
-      <select id="hcli" onchange="renderHist()"><option value="">All Clients</option></select>
       <button id="hshow" class="pb" style="background:var(--teal);color:#fff;font-weight:700" onclick="loadHist()">Apply</button>
       <button class="pb" onclick="hpre('today')">Today</button>
       <button class="pb" onclick="hpre('week')">Last 7 days</button>
       <button class="pb" onclick="hpre('month')">This month</button>
       <button class="pb" onclick="hpre('last')">Last month</button>
+      <select id="hemp" onchange="renderHist()" style="display:none"></select>
+      <select id="hcli" onchange="renderHist()"><option value="">All Clients</option></select>
     </div>
     <div class="tools"><span class="sub" id="hcount" style="margin:0"></span></div>
     <div class="tbox"><table><thead><tr><th>#</th><th>Date</th><th>Time slot</th><th>Client</th><th>Employee</th><th>Work type</th><th>Task description</th><th>Time spent</th><th>Status</th></tr></thead><tbody id="hbody"></tbody></table></div>
