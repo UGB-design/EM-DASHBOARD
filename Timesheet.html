@@ -216,11 +216,49 @@ function meter(v, max) { return '<div class="meter"><i style="width:' + Math.max
 function dmy(iso) { return iso.split("-").reverse().join("-"); }
 
 function tab(name) {
-  if (name === "hist" && !H.loaded) hpre("month");
+  if (name === "hist" && !H.loaded) hpre("week");
 ["clients", "staff", "types", "daily", "hist"].forEach(function (k) {
     el("p_" + k).style.display = k === name ? "block" : "none";
     document.querySelector('[data-t="' + k + '"]').className = k === name ? "on" : "";
   });
+}
+
+var CL = [];
+
+function clientChips(i, list) {
+  return (list || []).map(function (s, j) {
+    return '<span class="chip clk" onclick="openCli(' + i + ',' + j + ')">' + esc(s[0]) + ' <b>' + t(s[1]) + '</b></span>';
+  }).join("");
+}
+
+function openCli(i, j) {
+  var c = CL[i], s = c && c[2][j];
+  if (!s) return;
+  var tok = ++CTOK;
+  el("mtitle2").textContent = c[0];
+  el("msub2").textContent = "Employee: " + s[0];
+  el("mbody2").innerHTML = '<div class="empty">Loading details...</div>';
+  el("modal2").style.display = "flex"; syncLock();
+
+  loadDetail(s[0])
+    .then(function (d) {
+      if (tok !== CTOK) return;
+      var rows = ((d.clients && d.clients[c[0]]) || []).slice();
+      rows.sort(function (a, b) { return a[0] < b[0] ? -1 : (a[0] > b[0] ? 1 : 0); });
+      var total = rows.reduce(function (n, r) { return n + r[3]; }, 0);
+      el("mbody2").innerHTML = rows.length
+        ? '<div class="msub">Total time: <b>' + t(total) + '</b> &nbsp;|&nbsp; Entries: <b>' + rows.length + '</b></div>' +
+          '<div class="tbox" style="max-height:60vh"><table><thead><tr><th>DATE</th><th>WORK TYPE</th><th>TASK DESCRIPTION</th><th>TIME</th></tr></thead><tbody>' +
+          rows.map(function (r) {
+            return '<tr><td class="num">' + dmy(r[0]) + '</td><td class="nm">' + esc(r[1]) + '</td><td class="desc">' +
+              (r[2] ? esc(r[2]) : '<span class="sub">No description</span>') + '</td><td class="num">' + t(r[3]) + '</td></tr>';
+          }).join("") + '</tbody></table></div>'
+        : '<div class="empty">No task details found.</div>';
+    })
+    .catch(function () {
+      if (tok !== CTOK) return;
+      el("mbody2").innerHTML = '<div class="empty">Could not load the details. Please close this window and try again.</div>';
+    });
 }
 
 function renderClients() {
@@ -228,14 +266,14 @@ function renderClients() {
   var q = el("q").value.toLowerCase();
   var list = R.clients.filter(function (x) { return x[0].toLowerCase().indexOf(q) >= 0; });
   if (el("sort").value === "az") list = list.slice().sort(function (a, b) { return a[0].localeCompare(b[0]); });
+  CL = list;
   var max = Math.max.apply(null, R.clients.map(function (x) { return x[1]; }).concat(1));
   el("clients").innerHTML = list.map(function (x, i) {
     return '<tr><td>' + (i + 1) + '</td><td class="nm">' + esc(x[0]) + '</td><td class="num">' + t(x[1]) + '</td><td>' +
-      meter(x[1], max) + '</td><td>' + chips(x[2]) + '</td></tr>';
+      meter(x[1], max) + '</td><td>' + clientChips(i, x[2]) + '</td></tr>';
   }).join("") || '<tr><td colspan="5" class="empty">No data for this period. Try different dates.</td></tr>';
   el("ccount").textContent = list.length + " of " + R.clients.length + " clients";
 }
-
 var SC = {};
 function syncLock() {
   var open = el("modal").style.display === "flex" || el("modal2").style.display === "flex";
@@ -566,7 +604,7 @@ function enter(email) {
   showUser();
   el("out").style.display = "inline-block";
   el("staff").style.display = ADMIN ? "" : "none";   // staff do not need the employee filter
-  preset("month");
+  preset("week");
 }
 function tryGate() {
   var v = el("gmail").value.trim();
