@@ -105,6 +105,11 @@ body.lock{overflow:hidden}
 .page{overflow:clip}
 .page .tbox{max-height:none;overflow:visible}
 @media(max-width:800px){.page .tbox{max-height:620px;overflow:auto}}
+.user{margin-left:auto;text-align:right;line-height:1.35;z-index:1;position:relative}
+.user .lg{display:block;font-size:11px;letter-spacing:.18em;color:#7fc3dc;font-weight:700}
+.user b{display:block;font-size:17px}
+.user small{font-size:13px;color:#d6e6f3}
+@media(max-width:800px){.user{display:none}}
 </style>
 </head>
 <body>
@@ -113,7 +118,8 @@ body.lock{overflow:hidden}
   <div class="stripe s2"></div><div class="stripe s1"></div>
  <svg class="logo" viewBox="0 0 92 56" aria-hidden="true"><path d="M37 14.5A19 19 0 1 0 37 41.5" fill="none" stroke="#fff" stroke-width="7.5" stroke-linecap="round"/><path d="M46 49L62 8l16 41" fill="none" stroke="#fff" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M50 37l9 8c5-14 16-26 31-33-13 3-24 12-31 24l-6-6z" fill="#3ecf8e"/></svg>
   <div class="vline"></div>
-  <div><div class="firm">UMESH BOLMAL &amp; ASSOCIATES</div><h1>Timesheet Report</h1></div>
+ <div><div class="firm">UMESH BOLMAL &amp; ASSOCIATES</div><h1>Timesheet Report</h1></div>
+  <div class="user" id="user"></div>
 </header>
 <main>
   <div class="bar">
@@ -379,7 +385,7 @@ function render(r) {
     kp("doc", "Timesheet entries", r.entries, 1) +
     '<div class="kp att"><div class="ic t"><svg viewBox="0 0 24 24"><path d="M6 17V11a6 6 0 0112 0v6l2 2H4zM10 21h4"/></svg></div><div><small>Attendance</small>' +
     (r.attTill ? '<small style="font-weight:400;font-size:13px">updated up to</small><b>' + dmy(r.attTill) + '</b>' : '<b>not available</b>') + '</div></div>';
-  renderClients(); renderStaff(); renderTypes(); renderDaily();
+renderClients(); renderStaff(); renderTypes(); renderDaily(); showUser();
   var s = function (a) { return a.reduce(function (n, x) { return n + x[1]; }, 0); };
   var tol = 1 + 0.06 * (r.clients.length + r.types.length + r.daily.length + r.staff.length);
   var same = [s(r.clients), s(r.types), s(r.daily), s(r.staff)].every(function (v) { return Math.abs(v - r.total) <= tol; });
@@ -500,10 +506,21 @@ function renderHist(more) {
   }).join("") || '<tr><td colspan="9" class="empty">No history found for this selection. Try different dates or filters.</td></tr>';
   el("hmore").innerHTML = rows.length > H.shown ? '<button class="pb" onclick="renderHist(true)">Show more (' + (rows.length - H.shown) + ' remaining)</button>' : "";
 }
+var NAMES = {
+  "raj@ugbolmalassociates.com": "RAJ BOLMAL",
+  "akshata@ugbolmalassociates.com": "AKSHATA BOLMAL"
+};
+function showUser() {
+  var nm = NAMES[EMAIL] || "";
+  if (!nm && !ADMIN && R && R.staff && R.staff.length === 1) nm = R.staff[0][0];
+  if (!nm) nm = EMAIL.split("@")[0].replace(/[._-]+/g, " ").replace(/\b\w/g, function (c) { return c.toUpperCase(); });
+  el("user").innerHTML = '<span class="lg">LOGGED IN</span><b>' + esc(nm) + '</b><small>' + esc(EMAIL) + '</small>';
+}
 function enter(email) {
   EMAIL = email.trim().toLowerCase();
   ADMIN = ["raj@ugbolmalassociates.com", "akshata@ugbolmalassociates.com"].indexOf(EMAIL) >= 0;
   el("gate").style.display = "none";
+  showUser();
   el("out").style.display = "inline-block";
   el("staff").style.display = ADMIN ? "" : "none";   // staff do not need the employee filter
   preset("month");
