@@ -121,8 +121,6 @@ body.lock{overflow:hidden}
 <div id="gate"><div class="gcard"><h2>Sign in</h2><p>Enter your work email to view the timesheet report.</p><input type="email" id="gmail" placeholder="you@ugbolmalassociates.com" autocomplete="email" onkeydown="if(event.key==='Enter')tryGate()"><div id="gerr">Please enter a valid email address.</div><button onclick="tryGate()">Continue</button></div></div>
 <header>
   <div class="stripe s2"></div><div class="stripe s1"></div>
- <svg class="logo" viewBox="0 0 92 56" aria-hidden="true"><path d="M37 14.5A19 19 0 1 0 37 41.5" fill="none" stroke="#fff" stroke-width="7.5" stroke-linecap="round"/><path d="M46 49L62 8l16 41" fill="none" stroke="#fff" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M50 37l9 8c5-14 16-26 31-33-13 3-24 12-31 24l-6-6z" fill="#3ecf8e"/></svg>
-  <div class="vline"></div>
  <div><div class="firm">UMESH BOLMAL &amp; ASSOCIATES</div><h1>Timesheet Report</h1></div>
 <div class="user"><div id="user"></div><button id="out" onclick="signOut()" style="display:none">Sign out</button></div>
 </header>
@@ -162,7 +160,7 @@ body.lock{overflow:hidden}
   <div class="page" id="p_staff">
     <div class="ph"><h2>Employee-wise report</h2><div class="sub">Timesheet hours compared with attendance hours. Click an Employee row to see the clients.</div></div>
     <div class="tbox"><table><thead><tr><th>Employee</th><th>Timesheet</th><th>Attendance</th><th>Basic hours</th><th>Absent days</th><th>Status</th><th>Clients</th></tr></thead><tbody id="people"></tbody></table></div>
-    <div class="note"><i>i</i><div>TIMESHEET = hours booked by the employee in the timesheet dashboard. ATTENDANCE = time in office from the punches, lunch excluded. BASIC HOURS = (working days - absent days) x 8 hours. STATUS: OT is shown only when attendance is more than basic hours. Every 30 minutes is 1 slot: "slots not updated" means attendance is higher than the timesheet, "slots extra updated" means the timesheet is higher than attendance.</div></div>
+    <div class="note"><i>i</i><div>TIMESHEET = hours booked by the employee in the timesheet dashboard. ATTENDANCE = time in office from the punches, lunch excluded. BASIC HOURS = (working days - absent days) x 8 hours. </div></div>
   </div>
 
   <div class="page" id="p_types">
@@ -381,18 +379,9 @@ function renderStaff() {
     var has = x[4] && x[2] > 0;
     var basic = (R.days - (x[4] ? x[3] : 0)) * 480;
     var st = "-";
-    if (has) {
-      var lines = [], cls = "ok", ico = "&#10003;";
+        if (has) {
       var d = x[2] - basic;
-      if (d >= 1) lines.push('OT ' + t(d));
-      var gap = x[2] - x[1];
-      var n = Math.round(Math.abs(gap) / 30);
-      var word = n === 1 ? " slot" : " slots";
-      var tip = "";
-      if (n < 1) { if (!lines.length) lines.push("Updated"); }
-      else if (gap > 0) { lines.push(n + word + " not updated"); tip = t(gap) + " not booked"; if (!(d >= 1)) { cls = "warn"; ico = "!"; } }
-      else { lines.push(n + word + " extra updated"); tip = t(-gap) + " more than attendance"; if (!(d >= 1)) { cls = "bad"; ico = "!"; } }
-      st = '<span class="pill ' + cls + '" title="' + esc(tip) + '"><i>' + ico + '</i><span>' + lines.join("<br>") + '</span></span>';
+      if (d >= 1) st = '<span class="pill ok"><i>&#10003;</i><span>OT ' + t(d) + '</span></span>';
     }
     return '<tr class="click" onclick="openStaff(' + i + ')"><td class="nm">' + esc(x[0]) + '</td><td class="num">' + t(x[1]) +
       '</td><td class="num">' + (has ? t(x[2]) : "-") + '</td><td class="num">' + t(basic) + '</td><td class="num">' + (x[4] ? x[3] : "-") +
