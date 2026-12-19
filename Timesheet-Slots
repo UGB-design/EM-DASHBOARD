@@ -1,0 +1,900 @@
+<!DOCTYPE html>
+<html>
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root{--bg:#f4f6fb;--card:#fff;--ink:#1d2433;--mute:#6b7280;--pri:#2c3a8c;--ok:#1f9d6b;--warn:#d97706;--line:#e5e7eb}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Segoe UI,Arial,sans-serif;background:var(--bg);color:var(--ink)}
+  header{background:var(--pri);color:#fff;padding:16px 24px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
+  header h1{margin:0;font-size:22px;letter-spacing:.5px}
+  header .sub{font-size:13px;opacity:.85;margin-top:2px}
+  header .user{font-size:13px;text-align:right}
+  .wrap{max-width:96%;margin:0 auto;padding:16px 16px 90px}
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:14px}
+  .card{background:var(--card);border-radius:10px;padding:12px 14px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+  .card b{display:block;font-size:22px}
+  .card span{color:var(--mute);font-size:12px}
+  .bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;align-items:center}
+  .bar input,.bar select{padding:8px 10px;border:1px solid var(--line);border-radius:8px;font-size:14px;background:#fff}
+  .bar input[type=text]{flex:1;min-width:160px}
+  .tablebox{background:var(--card);border-radius:10px;box-shadow:0 1px 3px rgba(0,0,0,.08);overflow:visible;min-height:420px}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th{background:var(--pri);color:#fff;text-align:left;padding:10px;white-space:nowrap;position:sticky;top:0;z-index:5}
+  td{padding:10px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+  td .cbox{width:100%!important;min-width:200px}
+  td select{min-width:150px}
+  tr:nth-child(even) td{background:#f7f8fd}
+  td input,td select{padding:6px;border:1px solid var(--line);border-radius:6px;font-size:13px;background:#fff}
+  .pill{padding:3px 10px;border-radius:99px;font-size:12px;color:#fff}
+  .Pending{background:var(--warn)} .Done{background:var(--ok)}
+  button{cursor:pointer;border:0;border-radius:8px;padding:7px 14px;font-size:14px}
+  .btn{background:var(--ok);color:#fff}
+  .btn2{background:#e5e7eb}
+  button:disabled{opacity:.6;cursor:default}
+  .pager{display:flex;justify-content:center;gap:10px;align-items:center;margin:12px 0}
+  #toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#111;color:#fff;padding:10px 18px;border-radius:8px;display:none;z-index:99}
+
+  .cbox{cursor:pointer;background:#fff url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6'><path d='M0 0l5 6 5-6z' fill='%23666'/></svg>") no-repeat right 8px center;padding-right:24px!important;text-overflow:ellipsis}
+  .pop{position:absolute;display:none;background:#fff;border:1px solid #c7cbe0;border-radius:8px;box-shadow:0 6px 20px rgba(0,0,0,.2);width:320px;z-index:50}
+  .pop input{width:calc(100% - 16px);margin:8px;padding:8px;border:1px solid var(--line);border-radius:6px;font-size:14px}
+  .plist{max-height:240px;overflow-y:auto}
+  .plist div{padding:8px 12px;font-size:14px;cursor:pointer;border-top:1px solid #f0f1f6}
+  .plist div:hover{background:#e8ebfa}
+  .plist .none{color:var(--mute);cursor:default}
+  .pinfo{padding:6px 12px;font-size:11px;color:var(--mute);border-top:1px solid var(--line)}
+  .pclear{padding:8px 12px;font-size:14px;cursor:pointer;color:#b91c1c;border-top:1px solid #f0f1f6;font-weight:600}
+  .pclear:hover{background:#fee2e2}
+  .puse{padding:8px 12px;font-size:14px;cursor:pointer;color:#1d4ed8;font-weight:600;border-top:1px solid #f0f1f6;display:none;word-break:break-word}
+  .puse:hover{background:#e0e9ff}
+  .plist div.sel{background:#dbe4ff;font-weight:600}
+  .plist div.sel:before{content:"\2713  ";color:#1f9d6b}
+  .csum{font-size:12px;color:#444;margin-top:4px;line-height:1.5}
+  .lkw{position:relative}
+  .lkw.lk{opacity:.55;pointer-events:none}
+  .lkw.lk:after{content:"";position:absolute;left:0;right:0;top:50%;border-top:2px solid #b91c1c}
+  #cpop{width:660px}
+  #cwt{max-height:340px;overflow-y:auto;background:#f8f9ff}
+  .srow{display:flex;gap:6px;align-items:center;padding:6px 8px;border-top:1px solid #e3e6f5}
+  .srow .sname{flex:0 0 200px;font-size:12px;font-weight:600;word-break:break-word}
+  .srow select{flex:0 0 150px;min-width:0;padding:5px;font-size:12px;border:1px solid var(--line);border-radius:6px}
+  .pop .srow input{flex:1;min-width:0;width:auto;margin:0;padding:6px;font-size:12px}
+  .srow .srm{flex:0 0 22px;text-align:center;cursor:pointer;color:#b91c1c;font-weight:700}
+  .srow .srm:hover{background:#fee2e2;border-radius:4px}
+  #tsearch,.srow input{text-transform:uppercase}
+  .opt{background:#e0e7ff;color:#3730a3;font-size:10px;padding:1px 6px;border-radius:99px;margin-left:4px;white-space:nowrap}
+  .selcol{width:34px;text-align:center}
+  .btn3{background:#2c3a8c;color:#fff;padding:4px 10px;font-size:12px;margin-left:6px}
+.editbox{width:100%;min-width:260px;padding:6px;border:1px solid var(--pri);border-radius:6px;font-size:13px;text-transform:uppercase}
+  td.selcol input,th.selcol input{width:18px;height:18px;padding:0;cursor:pointer}
+  #selbar{display:none;position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:2px solid var(--pri);padding:10px 16px;justify-content:center;align-items:center;gap:12px;z-index:60;box-shadow:0 -2px 8px rgba(0,0,0,.15);font-size:14px;font-weight:600}
+  @media print{
+    body{background:#fff}
+    .bar,.pager,#toast,.pop,#err,#adminStaff,.selcol,#selbar{display:none!important}
+    th:last-child,td:last-child{display:none!important}
+    .tablebox{box-shadow:none;overflow:visible;min-height:0}
+    .cards{grid-template-columns:repeat(4,1fr)}
+    td input,td select{border:0;background:none;padding:0;appearance:none;-webkit-appearance:none}
+    .cbox{background-image:none!important;padding-right:0!important}
+    th{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    header{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    .pill{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    tr{page-break-inside:avoid}
+  }
+    @media print{#abox{display:none!important}}
+    #gate{position:fixed;inset:0;background:var(--bg);z-index:999;display:none;align-items:center;justify-content:center;padding:20px}
+.gcard{background:#fff;border-radius:12px;padding:30px;width:100%;max-width:380px;box-shadow:0 4px 18px rgba(0,0,0,.15)}
+.gcard h2{margin:0 0 6px;font-size:20px}
+.gcard p{margin:0 0 16px;color:var(--mute);font-size:13px}
+.gcard input{width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;font-size:14px;margin-bottom:10px}
+.gcard button{width:100%;background:var(--pri);color:#fff;font-weight:700;padding:10px}
+#gerr{color:#b91c1c;font-size:12px;margin:-4px 0 10px;display:none}
+</style>
+</head>
+<body>
+<div id="gate"><div class="gcard"><h2>Sign in</h2><p>Enter your work email to open the timesheet.</p><input type="email" id="gmail" placeholder="you@ugbolmalassociates.com" autocomplete="email" onkeydown="if(event.key==='Enter')tryGate()"><div id="gerr">Please enter a valid email address.</div><button onclick="tryGate()">Continue</button></div></div>
+<header>
+  <div>
+    <h1>UMESH BOLMAL &amp; ASSOCIATES</h1>
+    <div class="sub">Chartered Accountants &nbsp;|&nbsp; Daily Timesheet</div>
+  </div>
+<div style="text-align:right"><div class="user" id="who">Loading...</div><button class="btn2" onclick="signOut()" style="margin-top:4px;padding:3px 12px;font-size:12px">Sign out</button></div>
+</header>
+
+<div class="wrap">
+  <div id="err" style="display:none;background:#fee2e2;padding:14px;border-radius:10px;margin-bottom:12px"></div>
+   <div id="abox" style="display:none;background:#fff8e1;border-left:6px solid #d97706;border-radius:10px;padding:12px 16px;margin-bottom:14px;box-shadow:0 1px 3px rgba(0,0,0,.08)">
+    <div style="display:flex;align-items:center;gap:14px">
+      <div style="font-weight:700;color:#92400e;white-space:nowrap">&#128226; Announcement:</div>
+      <div id="abody" style="display:flex;gap:24px;flex:1;min-width:0;overflow-x:auto;white-space:nowrap"></div>
+    </div>
+  </div>
+  <div class="cards">
+    <div class="card"><b id="cDone">0</b><span>Completed</span></div>
+    <div class="card"><b id="cPend">0</b><span>Pending</span></div>
+    <div class="card"><b id="cCH">0 mins</b><span>Completed Hours</span></div>
+    <div class="card"><b id="cTH">0 mins</b><span>Total Hours</span></div>
+  </div>
+
+  <div class="bar">
+    <select id="adminStaff" style="display:none" onchange="load(this.value)"></select>
+    <select id="fStatus" onchange="page=0;render()">
+      <option value="">All Status</option><option>Pending</option><option>Done</option>
+    </select>
+    <select id="fType" onchange="page=0;render()"><option value="">All Work Types</option></select>
+    <input type="text" id="fSearch" placeholder="Search client..." oninput="page=0;render()">
+    <label style="font-size:14px">From <input type="date" id="fFrom" onchange="page=0;render()"></label>
+    <label style="font-size:14px">To <input type="date" id="fTo" onchange="page=0;render()"></label>
+    <label style="font-size:14px"><input type="checkbox" id="fOpt" onchange="page=0;render()"> Show optional slots</label>
+    <button class="btn2" onclick="printTable()">&#128424; Print</button>
+   <button class="btn2" onclick="openAddClient()">+ Add Client</button>
+<span id="acBox" style="display:none">
+  <input type="text" id="acName" placeholder="New client name" style="flex:none;width:220px;text-transform:uppercase" onkeydown="if(event.key==='Enter')saveClient()">
+  <button class="btn" id="acSave" onclick="saveClient()">Save</button>
+  <button class="btn2" onclick="closeAddClient()">Cancel</button>
+</span>
+  </div>
+
+  <div class="tablebox">
+    <table>
+      <thead><tr><th class="selcol"><input type="checkbox" id="selAll" title="Select all filled rows" onchange="selectAll(this.checked)"></th><th>Date</th><th>Time Slot</th><th>Client</th><th>Work Type</th><th>Task Description</th><th>Status</th><th>Action</th></tr></thead>
+      <tbody id="tb"><tr><td colspan="8">Loading...</td></tr></tbody>
+    </table>
+  </div>
+
+  <div class="pager">
+    <button class="btn2" onclick="page--;render()">&#9664; Previous</button>
+    <span id="pinfo"></span>
+    <button class="btn2" onclick="page++;render()">Next &#9654;</button>
+  </div>
+</div>
+
+<!-- Client popup -->
+<div class="pop" id="cpop">
+  <div class="pclear" onclick="pickClient('')">&#10005; Clear all</div>
+  <div class="puse" style="display:block" onclick="closePop()">&#10003; Done (close)</div>
+  <div id="cwt"></div>
+  <input type="text" id="csearch" placeholder="Search client.." oninput="drawClients()" onkeydown="clientKey(event)" autocomplete="off">
+  <div class="puse" id="cuse" onclick="useTypedClient()"></div>
+  <div class="plist" id="clistbox"></div>
+  <div class="pinfo" id="cinfo"></div>
+</div>
+<!-- Task popup -->
+<div class="pop" id="tpop">
+  <input type="text" id="tsearch" placeholder="Select task or type your own details..." oninput="drawTasks()" onkeydown="taskKey(event)" autocomplete="off">
+  <div class="puse" id="tuse" onclick="useTyped()"></div>
+  <div class="pclear" onclick="pickTask('')">&#10005; Clear selection</div>
+  <div class="plist" id="tlistbox"></div>
+  <div class="pinfo" id="tinfo"></div>
+</div>
+<div id="selbar"><span id="selcnt"></span><button class="btn" id="bulkBtn" onclick="bulkDone()">Mark Selected as Done</button><button class="btn2" onclick="clearSel()">Clear</button></div>
+<div id="toast"></div>
+
+<script>
+var API_URL = "PASTE_NEW_WEB_APP_URL_HERE";   // the new deployment URL (ends with /exec)
+var EMAIL = "";
+
+// Makes google.script.run work on GitHub: every call is sent to the Apps Script web app
+function callApi(fn, args) {
+  return fetch(API_URL, {
+    method: "POST",
+    headers: { "Content-Type": "text/plain;charset=utf-8" },
+    body: JSON.stringify({ fn: fn, args: args, email: EMAIL })
+  }).then(function (r) { return r.json(); })
+    .then(function (res) {
+      if (!res.ok) throw new Error(res.msg || "Server error");
+      return res.data;
+    });
+}
+function mkRun(ok, fail) {
+  return new Proxy({}, { get: function (_, name) {
+    if (name === "withSuccessHandler") return function (f) { return mkRun(f, fail); };
+    if (name === "withFailureHandler") return function (f) { return mkRun(ok, f); };
+    return function () {
+      var args = Array.prototype.slice.call(arguments);
+      callApi(name, args).then(
+        function (d) { if (ok) ok(d); },
+        function (e) { if (fail) fail(e); }
+      );
+    };
+  }});
+}
+window.google = { script: { run: mkRun(null, null) } };
+var D = {rows:[], types:[], tasks:[], clients:[], slots:[], slotMins:{}}, page = 0, PER = 10, DR = {}, popId = "", tpopId = "";
+var curStaff = "", LSK = "", busy = {}, SEL = {}, OPT = {}, EDIT = {};
+
+/* ---------- Draft save (browser localStorage) ---------- */
+function saveDR() { try { localStorage.setItem(LSK, JSON.stringify(DR)); } catch (e) {} }
+function loadDR() { try { return JSON.parse(localStorage.getItem(LSK) || "{}") || {}; } catch (e) { return {}; } }
+function cleanOldDrafts() {
+  try {
+    for (var i = localStorage.length - 1; i >= 0; i--) {
+      var k = localStorage.key(i);
+      if (k && k.indexOf("ts_") === 0 && k !== LSK) localStorage.removeItem(k);
+    }
+  } catch (e) {}
+}
+function errMsg(e) { return (e && e.message) ? e.message : (typeof e === "string" ? e : "Server busy"); }
+
+function load(asStaff) {
+  google.script.run.withSuccessHandler(function (d) {
+    D = d; page = 0;
+    curStaff = asStaff || "";
+    LSK = "ts_" + d.email + "_" + (d.name || "") + "_" + d.todayIso;
+    DR = loadDR();
+    cleanOldDrafts();
+    OPT = {};
+    (d.optional || []).forEach(function (x) { OPT[x] = 1; });
+    var have = {};
+    d.rows.forEach(function (r) { have[r[0]] = 1; });
+    Object.keys(SEL).forEach(function (k) { if (!have[k]) delete SEL[k]; });
+    document.getElementById("err").style.display = "none";
+    if (d.types.indexOf("LUNCH BREAK") < 0) d.types.push("LUNCH BREAK");
+    document.getElementById("who").innerText = d.name ? (d.name + " | " + d.email) : d.email;
+    if (!d.name) {
+      var e = document.getElementById("err");
+      e.style.display = "block";
+      e.innerText = "Your email (" + (d.email || "unknown") + ") is not registered in the Staff List. Please contact the administrator.";
+    }
+    if (d.isAdmin) {
+      var s = document.getElementById("adminStaff");
+      s.style.display = "";
+      s.innerHTML = '<option value="">Select staff</option>' + d.staffList.map(function (x) {
+        return "<option" + (x === d.name ? " selected" : "") + ">" + esc(x) + "</option>";
+      }).join("");
+    }
+    var fF = document.getElementById("fFrom"), fT = document.getElementById("fTo");
+    fF.min = d.minIso; fF.max = d.todayIso; fT.min = d.minIso; fT.max = d.todayIso;
+    if (!fF.value) fF.value = d.todayIso;
+    if (!fT.value) fT.value = d.todayIso;
+    fill("fType", d.types, "All Work Types");
+    render();
+  }).withFailureHandler(function (e) {
+    var el = document.getElementById("err");
+    el.style.display = "block";
+    el.innerText = "Error: " + errMsg(e) + ". Please refresh the page and try again.";
+  }).getData(asStaff || "");
+}
+
+function fill(id, arr, first) {
+  var el = document.getElementById(id), cur = el.value;
+  el.innerHTML = '<option value="">' + first + "</option>" +
+    arr.map(function (x) { return "<option>" + esc(x) + "</option>"; }).join("");
+  el.value = cur;
+}
+
+function esc(s) {
+  return String(s == null ? "" : s).replace(/[&<>"']/g, function (m) {
+    return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m];
+  });
+}
+
+function fmt(m) {
+  var h = Math.floor(m / 60), r = m % 60, p = [];
+  if (h) p.push(h + (h === 1 ? " hr" : " hrs"));
+  if (r || !h) p.push(r + " mins");
+  return p.join(" ");
+}
+
+function typeOpts(sel) {
+  return '<option value="">Select</option>' + D.types.map(function (x) {
+    return "<option" + (x === sel ? " selected" : "") + ">" + esc(x) + "</option>";
+  }).join("");
+}
+
+function dr(id, k, v) { (DR[id] = DR[id] || {})[k] = v; saveDR(); }
+
+function place(p, el) {
+  var rc = el.getBoundingClientRect();
+  p.style.display = "block";
+  p.style.left = Math.max(0, Math.min(rc.left + window.scrollX, window.scrollX + document.documentElement.clientWidth - 670)) + "px";
+  p.style.top = (rc.bottom + window.scrollY + 2) + "px";
+}
+
+/* ---------- Client popup (multi-select, own type + task per client) ---------- */
+var MAXC = 15;
+
+function getSel(id) {
+  var v = (DR[id] && DR[id].c) || "";
+  return v ? v.split(", ").filter(String) : [];
+}
+
+function openPop(el, id) {
+  closeTPop();
+  popId = id;
+  place(document.getElementById("cpop"), el);
+  var s = document.getElementById("csearch");
+  s.value = "";
+  drawClients();
+ refreshClients(false);
+  s.focus();
+}
+function closePop() { document.getElementById("cpop").style.display = "none"; popId = ""; }
+function drawClients() {
+  var raw = document.getElementById("csearch").value.trim();
+  var q = raw.toLowerCase();
+  var all = D.clients.filter(function (c) { return !q || c.toLowerCase().indexOf(q) >= 0; });
+  var show = all.slice(0, 100);
+  var sel = getSel(popId);
+  var box = document.getElementById("clistbox");
+  box.innerHTML = show.length
+    ? show.map(function (c, i) {
+        return '<div data-i="' + i + '"' + (sel.indexOf(c) >= 0 ? ' class="sel"' : '') + '>' + esc(c) + "</div>";
+      }).join("")
+    : '<div class="none">No client found. If the client is new, please use the "+ Add Client" button.</div>';
+  box.onclick = function (ev) {
+    var t = ev.target;
+    if (t.dataset && t.dataset.i !== undefined) pickClient(show[Number(t.dataset.i)]);
+  };
+
+  var u = document.getElementById("cuse");
+ u.style.display = "none";   // typed names are not added from here; use the + Add Client button
+
+  document.getElementById("cinfo").innerText = "Selected " + sel.length + " of " + MAXC +
+    (all.length > 100 ? " | Showing first 100 of " + all.length : " | " + all.length + " client(s)");
+  drawSel();
+}
+function useTypedClient() {
+  var v = document.getElementById("csearch").value.trim();
+  if (!v) return;
+  v = v.replace(/,/g, " ").replace(/\s+/g, " ");   // comma hata do, kyunki ", " se split hota hai
+  if (getSel(popId).indexOf(v) >= 0) { toast("This client has already been added."); return; }
+  pickClient(v);
+  document.getElementById("csearch").value = "";
+  drawClients();
+}
+
+function clientKey(e) {
+  if (e.key === "Enter") e.preventDefault();
+}
+function pickClient(name) {
+  if (!popId) return;
+  var w = (DR[popId] && DR[popId].w) || [], kk = (DR[popId] && DR[popId].kk) || [];
+  if (name === "") {
+    dr(popId, "c", "");
+    w = []; kk = [];
+  } else {
+    var sel = getSel(popId), i = sel.indexOf(name);
+    if (i >= 0) { sel.splice(i, 1); w.splice(i, 1); kk.splice(i, 1); }
+    else {
+      if (sel.length >= MAXC) { toast("A maximum of " + MAXC + " clients is allowed."); return; }
+      sel.push(name);
+      var dw = document.getElementById("t_" + popId), dk = document.getElementById("k_" + popId);
+      w.push(dw ? dw.value : "");
+      kk.push(dk ? dk.value : "");
+    }
+    dr(popId, "c", sel.join(", "));
+  }
+  dr(popId, "w", w);
+  dr(popId, "kk", kk);
+  var el = document.getElementById("c_" + popId);
+  if (el) { el.value = (DR[popId] && DR[popId].c) || ""; el.title = el.value; }
+  drawClients();
+  showSum(popId);
+}
+
+function drawSel() {
+  var sel = getSel(popId), w = (DR[popId] && DR[popId].w) || [],
+      kk = (DR[popId] && DR[popId].kk) || [], h = "";
+  sel.forEach(function (c, i) {
+    h += '<div class="srow">' +
+         '<div class="sname">' + (i + 1) + '. ' + esc(c) + '</div>' +
+         '<select onchange="setW(' + i + ',this.value)">' + typeOpts(w[i] || "") + '</select>' +
+         '<input type="text" list="tasklist" placeholder="Task (select or type)" value="' +
+         esc(kk[i] || "") + '" oninput="setK(' + i + ',this.value)">' +
+         '<span class="srm" title="Remove" onclick="rmSel(' + i + ')">&#10005;</span></div>';
+  });
+  var dl = '<datalist id="tasklist">' + (D.tasks || []).map(function (x) { return '<option value="' + esc(x) + '">'; }).join("") + '</datalist>';
+  document.getElementById("cwt").innerHTML = h
+    ? '<div class="pinfo" style="border-top:0">Selected clients &rarr; Work Type &rarr; Task</div>' + h + dl
+    : '<div class="pinfo" style="border-top:0">No client selected yet. Pick from the list below.</div>';
+}
+
+function rmSel(i) {
+  var sel = getSel(popId);
+  if (sel[i] !== undefined) pickClient(sel[i]);
+}
+
+function setW(i, v) {
+  var w = (DR[popId] && DR[popId].w) || [];
+  w[i] = v;
+  dr(popId, "w", w);
+  showSum(popId);
+}
+
+function setK(i, v) {
+  var kk = (DR[popId] && DR[popId].kk) || [];
+  kk[i] = v.toUpperCase();
+  dr(popId, "kk", kk);
+  showSum(popId);
+}
+function showSum(id) {
+  var el = document.getElementById("s_" + id);
+  if (!el) return;
+  var cl = getSel(id), w = (DR[id] && DR[id].w) || [], kk = (DR[id] && DR[id].kk) || [];
+  var dw = document.getElementById("t_" + id), dk = document.getElementById("k_" + id);
+  if (cl.length && dw && dw.value) { dw.value = ""; dr(id, "t", ""); }
+  el.innerHTML = cl.map(function (c, i) {
+    return (i + 1) + ". " + esc(c) + " &ndash; " + esc(w[i] || "?") + " &ndash; " + esc(kk[i] || "?");
+  }).join("<br>");
+  var lk = cl.length > 0;
+  var wt = document.getElementById("w_" + id), wk = document.getElementById("x_" + id);
+  if (dw) { dw.style.display = ""; dw.disabled = lk; }
+  if (dk) { dk.style.display = ""; if (lk) { dk.value = ""; dr(id, "k", ""); } }
+  if (wt) wt.classList.toggle("lk", lk);
+  if (wk) wk.classList.toggle("lk", lk);
+}
+
+function numList(s, sep) {
+  return String(s).split(sep).map(function (x, i) { return (i + 1) + ". " + esc(x); }).join("<br>");
+}
+
+/* ---------- Task popup (select OR type own details) ---------- */
+function openTPop(el, id) {
+  closePop();
+  tpopId = id;
+  place(document.getElementById("tpop"), el);
+  var s = document.getElementById("tsearch");
+  s.value = "";
+  drawTasks();
+  s.focus();
+}
+function closeTPop() { document.getElementById("tpop").style.display = "none"; tpopId = ""; }
+
+function drawTasks() {
+  var raw = document.getElementById("tsearch").value.trim();
+  var q = raw.toLowerCase();
+  var all = (D.tasks || []).filter(function (c) { return !q || c.toLowerCase().indexOf(q) >= 0; });
+  var box = document.getElementById("tlistbox");
+  box.innerHTML = all.length
+    ? all.map(function (c, i) { return '<div data-i="' + i + '">' + esc(c) + "</div>"; }).join("")
+    : '<div class="none">No matching task. Use your typed text above.</div>';
+  box.onclick = function (ev) {
+    var t = ev.target;
+    if (t.dataset && t.dataset.i !== undefined) pickTask(all[Number(t.dataset.i)]);
+  };
+  var u = document.getElementById("tuse");
+  if (raw) { u.style.display = "block"; u.innerText = 'Use "' + raw.toUpperCase() + '"'; } else { u.style.display = "none"; }
+  document.getElementById("tinfo").innerText = "Pick a task, or type details and press Enter";
+}
+
+function useTyped() {
+  var v = document.getElementById("tsearch").value.trim().toUpperCase();
+  if (v) pickTask(v);
+}
+
+function taskKey(e) {
+  if (e.key === "Enter") { e.preventDefault(); useTyped(); }
+}
+
+function pickTask(text) {
+  if (!tpopId) return;
+  text = String(text).toUpperCase();
+  dr(tpopId, "k", text);
+  var el = document.getElementById("k_" + tpopId);
+  if (el) el.value = text;
+  showSum(tpopId);
+  closeTPop();
+}
+
+document.addEventListener("mousedown", function (e) {
+  var c = document.getElementById("cpop"), t = document.getElementById("tpop");
+  var onBox = e.target.classList && e.target.classList.contains("cbox");
+  if (c.style.display === "block" && !c.contains(e.target) && !onBox) closePop();
+  if (t.style.display === "block" && !t.contains(e.target) && !onBox) closeTPop();
+});
+document.addEventListener("keydown", function (e) { if (e.key === "Escape") { closePop(); closeTPop(); } });
+
+/* ---------- Table ---------- */
+function norm(s) { return String(s || "").replace(/\s+/g, "").replace(/[\u2013\u2014]/g, "-"); }
+function isOpt(slot) { return !!OPT[norm(slot)]; }
+function isoDays(a, b) {
+  var out = [], d = new Date(a + "T12:00:00"), end = new Date(b + "T12:00:00");
+  var p = function (n) { return (n < 10 ? "0" : "") + n; };
+  while (d <= end && out.length < 400) {
+    out.push(d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()));
+    d.setDate(d.getDate() + 1);
+  }
+  return out;
+}
+
+// Row Done hone par local data update: aaj ki row list mein rehti hai, purane din ki row hat jati hai (count dayStats mein jud jata hai)
+function applyDone(row) {
+  for (var i = 0; i < D.rows.length; i++) {
+    if (D.rows[i][0] === row[0]) {
+      if (row[10] === D.todayIso) D.rows[i] = row;
+      else {
+        D.rows.splice(i, 1);
+        D.dayStats = D.dayStats || {}; D.lunchDays = D.lunchDays || {};
+        if (row[5] === "LUNCH BREAK") D.lunchDays[row[10]] = 1;
+        else {
+          var ds = D.dayStats[row[10]] = D.dayStats[row[10]] || { done: 0, mins: 0 };
+          ds.done++; ds.mins += Number(row[8]) || 0;
+        }
+      }
+      return;
+    }
+  }
+}
+
+function rowById(id) { return D.rows.filter(function (x) { return x[0] === id; })[0]; }
+function touched(id) { var d = DR[id] || {}; return !!(d.c || d.t); }
+
+function getList() {
+  var st = document.getElementById("fStatus").value,
+      ty = document.getElementById("fType").value,
+      q = document.getElementById("fSearch").value.toLowerCase(),
+      so = document.getElementById("fOpt").checked,
+      fr = document.getElementById("fFrom").value, to = document.getElementById("fTo").value;
+  return D.rows.filter(function (r) {
+    return r[3] && (!st || r[7] === st) && (!ty || String(r[5]).split(", ").indexOf(ty) >= 0) &&
+           (!q || r[4].toLowerCase().indexOf(q) >= 0) &&
+           (so || r[7] === "Done" || !isOpt(r[3])) &&
+           (r[7] !== "Done" || r[10] === D.todayIso) &&          // purane dino ke Done rows nahi dikhane
+           (!fr || r[10] >= fr) && (!to || r[10] <= to);
+  });
+}
+
+function render() {
+  closePop(); closeTPop();
+  var fr = document.getElementById("fFrom").value, to = document.getElementById("fTo").value;
+  var done = 0, pend = 0, doneMins = 0, totMins = 0, days = {};
+    var showOpt = document.getElementById("fOpt").checked;
+  D.rows.forEach(function (r) {
+    if (!r[3]) return;
+    if ((fr && r[10] < fr) || (to && r[10] > to)) return;
+    var dd = days[r[10]] = days[r[10]] || { lunch: false, pend: 0 };
+    var m = D.slotMins[r[3]] || 30, op = isOpt(r[3]);
+    if (r[7] === "Done") {                                  // sirf aaj ke Done rows list mein hote hain
+      if (r[5] === "LUNCH BREAK") dd.lunch = true;
+      else { done++; doneMins += m; }
+    } else if (!op || showOpt) { pend++; dd.pend++; }              // optional pending, pending mein nahi
+  });
+  Object.keys(days).forEach(function (k) {
+    if (!days[k].lunch && !(D.lunchDays || {})[k] && days[k].pend > 0) pend--;   // lunch slot pending nahi ginte
+  });
+  // Purane dino ke Done rows list mein nahi aate, unka count server ke dayStats se
+  Object.keys(D.dayStats || {}).forEach(function (k) {
+    if (k === D.todayIso) return;
+    if ((fr && k < fr) || (to && k > to)) return;
+    done += D.dayStats[k].done; doneMins += D.dayStats[k].mins;
+  });
+  // Total Hours = selected date range ke working days x 1 din ke regular hours (Sunday/holiday/optional alag)
+  var fullDay = 0;
+  (D.slots || []).forEach(function (s) { if (!isOpt(s)) fullDay += D.slotMins[s] || 30; });
+  fullDay = Math.max(fullDay - 30, 0);                      // 30 min lunch
+  var hol = {}; (D.holidays || []).forEach(function (h) { hol[h] = 1; });
+  isoDays(fr || D.minIso, to || D.todayIso).forEach(function (k) {
+    if (k < D.minIso || k > D.todayIso || hol[k]) return;
+    if (new Date(k + "T12:00:00").getDay() === 0) return;   // Sunday
+    totMins += fullDay;
+  });
+  document.getElementById("cDone").innerText = done;
+  document.getElementById("cPend").innerText = pend;
+  document.getElementById("cCH").innerText = fmt(doneMins);
+  document.getElementById("cTH").innerText = fmt(totMins);
+
+  var list = getList();
+  var pages = Math.max(1, Math.ceil(list.length / PER));
+  if (page < 0) page = 0;
+  if (page > pages - 1) page = pages - 1;
+  var view = list.slice(page * PER, page * PER + PER);
+
+  document.getElementById("tb").innerHTML = view.length ? view.map(function (r) {
+    var id = esc(r[0]), isDone = r[7] === "Done", client, type, task, action, selc = "";
+    var d = DR[r[0]] || {};
+    if (isDone) {
+      var nc = String(r[4]).split(", ").length;
+      client = nc > 1 ? numList(r[4], ", ") : esc(r[4]);
+      type = nc > 1 ? numList(r[5], ", ") : esc(r[5]);
+            if (EDIT[r[0]] !== undefined) {
+        // edit mode
+        if (nc > 1) {
+          var parts = String(r[6]).split(" | "), eh = "";
+          parts.forEach(function (x, i) {
+            eh += '<div style="margin-bottom:4px">' + (i + 1) + '. <input class="editbox" style="width:85%" data-ei="' + i + '" value="' + esc(EDIT[r[0]][i] != null ? EDIT[r[0]][i] : x) + '"></div>';
+          });
+          task = eh;
+        } else {
+          task = '<input class="editbox" data-ei="0" value="' + esc(EDIT[r[0]][0] != null ? EDIT[r[0]][0] : r[6]) + '">';
+        }
+        action = '<button class="btn" id="sv_' + id + '" onclick="saveEdit(\'' + id + '\')">Save</button> ' +
+                 '<button class="btn2" onclick="cancelEdit(\'' + id + '\')">Cancel</button>';
+            } else {
+        task = nc > 1 ? numList(r[6], " | ") : esc(r[6]);
+        action = "&#10003; Completed";
+        if (r[10] === D.todayIso && r[5] !== "LUNCH BREAK")
+          task = '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px">' +
+                 '<div>' + task + '</div>' +
+                 '<button class="btn3" style="margin-left:0;flex:0 0 auto" onclick="startEdit(\'' + id + '\')">&#9998; Edit</button></div>';
+      }
+    } else {
+      selc = '<input type="checkbox" id="sc_' + id + '"' + (SEL[r[0]] ? " checked" : "") +
+             ' onchange="toggleSel(\'' + id + '\',this.checked)">';
+      client = '<input class="cbox" style="width:260px" id="c_' + id + '" readonly placeholder="Select client" title="' + esc(d.c || "") + '" value="' + esc(d.c || "") +
+        '" onclick="openPop(this,\'' + id + '\')"><div class="csum" id="s_' + id + '"></div>';
+      type = '<div class="lkw" id="w_' + id + '"><select id="t_' + id + '" onchange="dr(\'' + id + '\',\'t\',this.value);showSum(\'' + id + '\')">' + typeOpts(d.t || "") + '</select></div>';
+      task = '<div class="lkw" id="x_' + id + '"><input class="cbox" style="width:220px" id="k_' + id + '" readonly placeholder="Select task / enter details" value="' + esc(d.k || "") +
+        '" onclick="openTPop(this,\'' + id + '\')"></div>';
+      action = '<button class="btn" id="b_' + id + '" onclick="quickDone(\'' + id + '\')">Mark as Done</button>';
+    }
+    return '<tr><td class="selcol">' + selc + "</td><td>" + esc(r[1]) + "</td><td>" + esc(r[3]) +
+      (isOpt(r[3]) ? ' <span class="opt">Optional</span>' : "") + "</td><td>" + client +
+      "</td><td>" + type + "</td><td>" + task +
+      '</td><td><span class="pill ' + esc(r[7]) + '">' + esc(r[7]) + "</span></td><td>" + action + "</td></tr>";
+  }).join("") : '<tr><td colspan="8">No records found.</td></tr>';
+
+  view.forEach(function (r) { if (r[7] !== "Done") showSum(r[0]); });
+  document.getElementById("pinfo").innerText = "Page " + (page + 1) + " of " + pages + " (" + list.length + " records)";
+  updateSelBar();
+}
+
+/* ---------- Selection (bulk Mark as Done) ---------- */
+function selIds() {
+  return D.rows.filter(function (r) { return SEL[r[0]] && r[7] !== "Done"; }).map(function (r) { return r[0]; });
+}
+function updateSelBar() {
+  var n = selIds().length;
+  document.getElementById("selbar").style.display = n ? "flex" : "none";
+  document.getElementById("selcnt").innerText = n + " row(s) selected";
+  var cand = getList().filter(function (r) { return r[7] !== "Done" && touched(r[0]); });
+  document.getElementById("selAll").checked = cand.length > 0 && cand.every(function (r) { return SEL[r[0]]; });
+}
+function toggleSel(id, on) {
+  if (on) SEL[id] = 1; else delete SEL[id];
+  updateSelBar();
+}
+function selectAll(on) {
+  var cnt = 0;
+  getList().forEach(function (r) {
+    if (r[7] === "Done") return;
+    if (on) { if (touched(r[0])) { SEL[r[0]] = 1; cnt++; } }
+    else delete SEL[r[0]];
+  });
+  if (on && !cnt) toast("Please fill in Client, Work Type and Task Description first, then use Select All.", 4000);
+  render();
+}
+function clearSel() { SEL = {}; render(); }
+
+function showRow(id) {
+  var l = getList();
+  for (var i = 0; i < l.length; i++) if (l[i][0] === id) { page = Math.floor(i / PER); break; }
+  render();
+}
+
+/* Row ka data (DR draft se) -> server ko bhejne wala item */
+function buildPayload(id) {
+  var r = rowById(id);
+  if (!r) return { err: "Row not found. Please refresh." };
+  if (!r[3]) return { err: "This row has no scheduled time slot." };
+  var d = DR[id] || {}, c = d.c || "", t = d.t || "", k = (d.k || "").trim();
+  if (t === "LUNCH BREAK") {
+    return { item: { id: id, slot: r[3], client: "-", type: "LUNCH BREAK", task: "LUNCH BREAK" } };
+  }
+  if (!c) return { err: "Client is required. Please select a Client." };
+  var cn = c.split(", ");
+  if (cn.length > MAXC) return { err: "A maximum of " + MAXC + " clients is allowed." };
+  var ws = d.w || [], ks = d.kk || [], wl = [], kl = [];
+  for (var q = 0; q < cn.length; q++) {
+    var wq = ws[q] || t, kq = (ks[q] || k).trim(), who = cn.length > 1 ? " for " + cn[q] : "";
+    if (!wq) return { err: "Work Type is required" + who + "." };
+    if (!kq) return { err: "Task Description is required" + who + "." };
+    wl.push(wq);
+    kl.push(kq);
+  }
+  return { item: { id: id, slot: r[3], client: c, type: wl.join(", "), task: kl.join(" | ") } };
+}
+
+function quickDone(id) {
+  if (busy[id] || busy.bulk) return;          // double click se bachao
+  var r = rowById(id);
+  if (!r) return;
+  var p = buildPayload(id);
+  if (p.err) { toast(p.err); return; }
+  var it = p.item, b = document.getElementById("b_" + id);
+  busy[id] = true;
+  b.disabled = true; b.innerText = "Saving...";
+  google.script.run.withSuccessHandler(function (res) {
+    busy[id] = false;
+    if (res.ok) {
+      applyDone(res.row);
+      delete DR[id]; delete SEL[id]; saveDR();
+      render(); toast(res.msg);
+    } else {
+      toast(res.msg); b.disabled = false; b.innerText = "Mark as Done";
+    }
+  }).withFailureHandler(function (e) {
+    // Server ne shayad save kar diya ho: error dikhane ki jagah status dobara sync karo
+    busy[id] = false;
+    toast("The server is busy. Checking the latest status...");
+    load(curStaff);      // data wapas sync; draft localStorage se wapas aa jayega
+  }).markDone(it.id, it.slot, it.client, it.type, it.task);
+}
+
+function bulkDone() {
+  if (busy.bulk) return;
+  if (!selIds().length) { toast("Please select at least one row."); return; }
+  var items = [], lunchDays = {};
+  for (var i = 0; i < D.rows.length; i++) {
+    var r = D.rows[i];
+    if (!SEL[r[0]] || r[7] === "Done") continue;
+    var lbl = (r[10] !== D.todayIso ? r[1] + " " : "") + r[3];
+    var p = buildPayload(r[0]);
+    if (p.err) { showRow(r[0]); toast("Slot " + lbl + ": " + p.err, 5000); return; }
+    if (p.item.type === "LUNCH BREAK") {
+      if (lunchDays[r[10]]) { showRow(r[0]); toast("Only one Lunch Break is allowed per day (" + lbl + ").", 5000); return; }
+      lunchDays[r[10]] = 1;
+    }
+    items.push(p.item);
+  }
+  busy.bulk = true;
+  var bb = document.getElementById("bulkBtn"), label = "Mark Selected as Done";
+  bb.disabled = true; bb.innerText = "Saving " + items.length + " rows...";
+  google.script.run.withSuccessHandler(function (res) {
+    busy.bulk = false; bb.disabled = false; bb.innerText = label;
+    if (!res.ok) { toast(res.msg, 5000); return; }
+    var okN = 0, bad = [];
+    res.results.forEach(function (x) {
+      if (x.ok) {
+        applyDone(x.row);
+        delete DR[x.id]; delete SEL[x.id]; okN++;
+      } else {
+        var rr = rowById(x.id);
+        bad.push((rr ? rr[3] : x.id) + ": " + x.msg);
+      }
+    });
+    saveDR(); render();
+    toast(okN + " row(s) marked as Done." + (bad.length ? " Could not save: " + bad.join(" | ") : ""), bad.length ? 8000 : 3500);
+  }).withFailureHandler(function (e) {
+    busy.bulk = false; bb.disabled = false; bb.innerText = label;
+    toast("The server is busy. Checking the latest status...", 3500);
+    load(curStaff);      // data sync; draft + selection bache rehte hain
+  }).markDoneBulk(items);
+}
+/* ---------- Edit task description (sirf aaj ki date) ---------- */
+function startEdit(id) {
+  var r = rowById(id);
+  if (!r || r[10] !== D.todayIso) { toast("Only today's entries can be edited."); return; }
+  EDIT[id] = String(r[6]).split(" | ");
+  render();
+}
+function cancelEdit(id) { delete EDIT[id]; render(); }
+
+function saveEdit(id) {
+  if (busy[id]) return;
+  var r = rowById(id);
+  if (!r) return;
+  var inputs = document.querySelectorAll('#tb input.editbox'), vals = [];
+  // sirf is row ke inputs lene ke liye: row ka tr dhundho
+  var btn = document.getElementById("sv_" + id), tr = btn.closest("tr");
+  tr.querySelectorAll("input.editbox").forEach(function (x) { vals.push(x.value.trim().toUpperCase()); });
+  for (var i = 0; i < vals.length; i++) {
+    if (!vals[i]) { toast("Task Description cannot be empty."); return; }
+    if (vals[i].indexOf(" | ") >= 0) { toast("Please do not use ' | ' in the task."); return; }
+  }
+  var newTask = vals.join(" | ");
+  busy[id] = true; btn.disabled = true; btn.innerText = "Saving...";
+  google.script.run.withSuccessHandler(function (res) {
+    busy[id] = false;
+    if (res.ok) {
+      r[6] = newTask;
+      delete EDIT[id];
+      render(); toast(res.msg || "Task description updated.");
+    } else {
+      btn.disabled = false; btn.innerText = "Save"; toast(res.msg);
+    }
+  }).withFailureHandler(function (e) {
+    busy[id] = false; btn.disabled = false; btn.innerText = "Save";
+    toast("Server busy. Please try again.");
+  }).editTask(id, newTask);
+}
+var toastT = null;
+function toast(m, ms) {
+  var t = document.getElementById("toast");
+  t.innerText = m; t.style.display = "block";
+  clearTimeout(toastT);
+  toastT = setTimeout(function () { t.style.display = "none"; }, ms || 2800);
+}
+function printTable() {
+  var oldPer = PER;
+  PER = 100000; page = 0; render();
+  var restore = function () { PER = oldPer; page = 0; render(); };
+  window.onafterprint = function () { window.onafterprint = null; restore(); };
+  setTimeout(function () { window.print(); }, 150);
+}
+
+var CLIENT_WAIT = false;
+
+function clientFormOpened() { CLIENT_WAIT = true; }
+
+function refreshClients(announce) {
+  google.script.run.withSuccessHandler(function (list) {
+    if (!list) return;
+    if (list.join("|") !== D.clients.join("|")) {
+      D.clients = list;
+      if (popId) drawClients();
+      if (announce) toast("Client list updated.");
+    }
+  }).getClientList();
+}
+
+function backFromForm() {
+  if (!CLIENT_WAIT) return;
+  CLIENT_WAIT = false;
+  setTimeout(function () { refreshClients(true); }, 3000);
+  setTimeout(function () { refreshClients(true); }, 10000);
+}
+window.addEventListener("focus", backFromForm);
+document.addEventListener("visibilitychange", function () { if (!document.hidden) backFromForm(); });
+function openAddClient() {
+  document.getElementById("acBox").style.display = "inline";
+  document.getElementById("acName").focus();
+}
+
+function closeAddClient() {
+  document.getElementById("acBox").style.display = "none";
+  document.getElementById("acName").value = "";
+}
+
+function saveClient() {
+  var inp = document.getElementById("acName"), btn = document.getElementById("acSave");
+  var v = inp.value.trim();
+  if (!v) { toast("Please enter the client name."); return; }
+  if (btn.disabled) return;
+  btn.disabled = true; btn.innerText = "Saving...";
+  var finished = false;
+  var timer = setTimeout(function () {
+    if (finished) return;
+    btn.disabled = false; btn.innerText = "Save";
+    toast("This is taking too long. Please check the Client_Name sheet before trying again.", 6000);
+  }, 25000);
+  google.script.run.withSuccessHandler(function (res) {
+    finished = true; clearTimeout(timer);
+    btn.disabled = false; btn.innerText = "Save";
+    toast(res.msg);
+    if (res.ok) { D.clients = res.clients; closeAddClient(); }
+  }).withFailureHandler(function (e) {
+    finished = true; clearTimeout(timer);
+    btn.disabled = false; btn.innerText = "Save";
+    toast("Error: " + errMsg(e), 7000);
+  }).addClientFromApp(v);
+}
+function loadAnnouncements() {
+  google.script.run.withSuccessHandler(function (list) {
+    var box = document.getElementById("abox");
+    if (!list || !list.length) { box.style.display = "none"; return; }
+    box.style.display = "block";
+        document.getElementById("abody").innerHTML = list.map(function (a) {
+      return '<span style="font-size:14px;line-height:1.5">' +
+        esc(a.msg).replace(/\n/g, " ") +
+        (a.date ? ' <span style="color:#6b7280;font-size:11px">(' + esc(a.date) + ')</span>' : '') + '</span>';
+    }).join('<span style="color:#d97706">|</span>');
+  }).withFailureHandler(function () {}).getAnnouncements();
+}
+function startApp(email) {
+  EMAIL = email;
+  document.getElementById("gate").style.display = "none";
+  loadAnnouncements();
+  load();
+}
+function tryGate() {
+  var v = document.getElementById("gmail").value.trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) { document.getElementById("gerr").style.display = "block"; return; }
+  document.getElementById("gerr").style.display = "none";
+  try { localStorage.setItem("tsAppEmail", v); } catch (x) {}
+  startApp(v);
+}
+function signOut() {
+  try { localStorage.removeItem("tsAppEmail"); } catch (x) {}
+  location.reload();
+}
+(function () {
+  var saved = "";
+  try { saved = localStorage.getItem("tsAppEmail") || ""; } catch (x) {}
+  if (saved) startApp(saved); else document.getElementById("gate").style.display = "flex";
+})();
+</script>
+</body>
+</html>
