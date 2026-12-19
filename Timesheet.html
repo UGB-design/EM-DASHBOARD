@@ -85,10 +85,18 @@ td.desc{white-space:pre-wrap;min-width:220px;text-align:left}
 .msub{color:var(--mute);font-size:13px;margin-bottom:10px}
 body.busy .page{opacity:.4;pointer-events:none}
 body.lock{overflow:hidden}
+  #gate{position:fixed;inset:0;background:var(--paper);z-index:999;display:none;align-items:center;justify-content:center;padding:20px}
+.gcard{background:#fff;border:1px solid var(--line);border-radius:12px;padding:30px;width:100%;max-width:380px;box-shadow:0 4px 18px rgba(3,43,80,.12)}
+.gcard h2{margin:0 0 6px;font-size:20px}
+.gcard p{margin:0 0 16px;color:var(--mute);font-size:13px}
+.gcard input{width:100%;margin-bottom:10px}
+.gcard button{width:100%;background:var(--teal);color:#fff;border-color:var(--teal);font-weight:700;padding:10px}
+#gerr{color:#b91c1c;font-size:12px;margin:-4px 0 10px;display:none}
 @media(max-width:800px){.tag,.stripe{display:none}.firm{font-size:20px}header h1{font-size:12px}.meter{width:70px}header svg.logo{width:60px}}
 </style>
 </head>
 <body>
+<div id="gate"><div class="gcard"><h2>Sign in</h2><p>Enter your work email to view the timesheet report.</p><input type="email" id="gmail" placeholder="you@ugbolmalassociates.com" autocomplete="email" onkeydown="if(event.key==='Enter')tryGate()"><div id="gerr">Please enter a valid email address.</div><button onclick="tryGate()">Continue</button></div></div>
 <header>
   <div class="stripe s2"></div><div class="stripe s1"></div>
   <svg class="logo" viewBox="0 0 92 56" aria-hidden="true"><text x="2" y="46" font-size="52" font-weight="700" font-family="Georgia,serif" fill="#fff">CA</text><path d="M48 40 L58 50 L88 14" fill="none" stroke="#3ecf8e" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -104,7 +112,8 @@ body.lock{overflow:hidden}
     <button class="pb" onclick="preset('today')">Today</button>
     <button class="pb" onclick="preset('week')">Last 7 days</button>
     <button class="pb" onclick="preset('month')">This month</button>
-    <button class="pb" onclick="preset('last')">Last month</button>
+<button class="pb" onclick="preset('last')">Last month</button>
+    <button class="pb" id="out" onclick="signOut()" style="display:none">Sign out</button>
   </div>
   <div id="sum"></div>
   <p id="chk" style="margin:0 0 10px;font-size:13px;text-align:center"></p>
@@ -146,6 +155,8 @@ body.lock{overflow:hidden}
 <script>
 var API_URL = "https://script.google.com/macros/s/AKfycbwqTPbGFiSPh6iXohp9LFOGOahkIuGiYz-jT-ZXZVSGPxfoXX7DvtgJ9LbO2ugEJUGTdA/exec";
 
+var EMAIL = "", ADMIN = false;
+function qe() { return "&email=" + encodeURIComponent(EMAIL); }
 var R = null;
 function el(id) { return document.getElementById(id); }
 function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
@@ -207,7 +218,7 @@ function loadDetail(name) {
   var url = API_URL + "?action=staffdetail" +
     "&from=" + encodeURIComponent(R.from) +
     "&to=" + encodeURIComponent(R.to) +
-    "&staff=" + encodeURIComponent(name);
+"&staff=" + encodeURIComponent(name) + qe();
   DET[key] = fetch(url)
     .then(function (r) { return r.json(); })
     .then(function (res) {
@@ -357,7 +368,7 @@ function load() {
 
   var url = API_URL + "?from=" + encodeURIComponent(el("from").value) +
     "&to=" + encodeURIComponent(el("to").value) +
-    "&staff=" + encodeURIComponent(el("staff").value);
+"&staff=" + encodeURIComponent(el("staff").value) + qe();
 
   var ctl = new AbortController();
   var timer = setTimeout(function () { ctl.abort(); }, 90000);
@@ -366,7 +377,11 @@ function load() {
     .then(function (r) { return r.json(); })
     .then(function (res) {
       if (my !== reqId) return;
-      if (!res.ok) { msg(res.msg); return; }
+     if (!res.ok) {
+        msg(res.msg);
+        if (/Access denied/.test(res.msg)) { try { localStorage.removeItem("tsEmail"); } catch (x) {} el("out").style.display = "inline-block"; }
+        return;
+      }
       render(res.data);
     })
     .catch(function (e) {
@@ -397,7 +412,30 @@ function preset(p) {
   load();
 }
 
-preset("month");
+function enter(email) {
+  EMAIL = email.trim().toLowerCase();
+  ADMIN = ["raj@ugbolmalassociates.com", "akshata@ugbolmalassociates.com"].indexOf(EMAIL) >= 0;
+  el("gate").style.display = "none";
+  el("out").style.display = "inline-block";
+  el("staff").style.display = ADMIN ? "" : "none";   // staff do not need the employee filter
+  preset("month");
+}
+function tryGate() {
+  var v = el("gmail").value.trim();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) { el("gerr").style.display = "block"; return; }
+  el("gerr").style.display = "none";
+  try { localStorage.setItem("tsEmail", v.toLowerCase()); } catch (x) {}
+  enter(v);
+}
+function signOut() {
+  try { localStorage.removeItem("tsEmail"); } catch (x) {}
+  location.reload();
+}
+(function () {
+  var saved = "";
+  try { saved = localStorage.getItem("tsEmail") || ""; } catch (x) {}
+  if (saved) enter(saved); else el("gate").style.display = "flex";
+})();
 </script>
 </body>
 </html>
