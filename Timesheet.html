@@ -85,6 +85,14 @@ td.desc{white-space:pre-wrap;min-width:220px;text-align:left}
 .msub{color:var(--mute);font-size:13px;margin-bottom:10px}
 body.busy .page{opacity:.4;pointer-events:none}
 body.lock{overflow:hidden}
+  #hbody td{text-align:left}
+#hbody td.desc{min-width:260px}
+.bd{display:inline-block;border-radius:99px;padding:2px 12px;font-size:12px;font-weight:700}
+.bd.ok{background:#dcf5e3;color:#15803d}
+.bd.pend{background:#fff0d9;color:#d9720a}
+.tools label{font-weight:600;display:flex;align-items:center;gap:6px}
+.hmore{padding:12px;text-align:center}
+  #hfrom,#hto{min-width:0}
   #gate{position:fixed;inset:0;background:var(--paper);z-index:999;display:none;align-items:center;justify-content:center;padding:20px}
 .gcard{background:#fff;border:1px solid var(--line);border-radius:12px;padding:30px;width:100%;max-width:380px;box-shadow:0 4px 18px rgba(3,43,80,.12)}
 .gcard h2{margin:0 0 6px;font-size:20px}
@@ -121,7 +129,8 @@ body.lock{overflow:hidden}
     <button data-t="clients" class="on" onclick="tab('clients')">1. Client-wise</button>
     <button data-t="staff" onclick="tab('staff')">2. Employee-wise</button>
     <button data-t="types" onclick="tab('types')">3. Work type</button>
-    <button data-t="daily" onclick="tab('daily')">4. Daily</button>
+   <button data-t="daily" onclick="tab('daily')">4. Daily</button>
+    <button data-t="hist" onclick="tab('hist')">5. Client history</button>
   </div>
 
   <div class="page" id="p_clients" style="display:block">
@@ -148,6 +157,23 @@ body.lock{overflow:hidden}
   <div class="page" id="p_daily">
     <div class="ph"><h2>Daily report</h2><div class="sub">Total time booked each day, with the Employee-wise split. Latest day first.</div></div>
     <div class="tbox"><table><thead><tr><th>Date</th><th>Total time</th><th></th><th>Staff-wise time</th></tr></thead><tbody id="daily"></tbody></table></div>
+  </div>
+<div class="page" id="p_hist">
+    <div class="ph"><h2>Client history</h2><div class="sub">Task-wise work history for the selected dates. Use the filters to narrow it down.</div></div>
+    <div class="tools">
+      <label>From <input type="date" id="hfrom"></label>
+      <label>To <input type="date" id="hto"></label>
+      <select id="hemp" onchange="renderHist()" style="display:none"></select>
+      <select id="hcli" onchange="renderHist()"><option value="">All Clients</option></select>
+      <button id="hshow" class="pb" style="background:var(--teal);color:#fff;font-weight:700" onclick="loadHist()">Apply</button>
+      <button class="pb" onclick="hpre('today')">Today</button>
+      <button class="pb" onclick="hpre('week')">Last 7 days</button>
+      <button class="pb" onclick="hpre('month')">This month</button>
+      <button class="pb" onclick="hpre('last')">Last month</button>
+    </div>
+    <div class="tools"><span class="sub" id="hcount" style="margin:0"></span></div>
+    <div class="tbox"><table><thead><tr><th>#</th><th>Date</th><th>Time slot</th><th>Client</th><th>Employee</th><th>Work type</th><th>Task description</th><th>Time spent</th><th>Status</th></tr></thead><tbody id="hbody"></tbody></table></div>
+    <div class="hmore" id="hmore"></div>
   </div>
 </main>
 <div id="modal" onclick="if(event.target===this)closeM()"><div class="mbox"><div class="mhead"><h2 id="mtitle"></h2><button onclick="closeM()">Close</button></div><div id="mbody"></div></div></div>
@@ -178,7 +204,8 @@ function meter(v, max) { return '<div class="meter"><i style="width:' + Math.max
 function dmy(iso) { return iso.split("-").reverse().join("-"); }
 
 function tab(name) {
-  ["clients", "staff", "types", "daily"].forEach(function (k) {
+  if (name === "hist" && !H.loaded) hpre("month");
+["clients", "staff", "types", "daily", "hist"].forEach(function (k) {
     el("p_" + k).style.display = k === name ? "block" : "none";
     document.querySelector('[data-t="' + k + '"]').className = k === name ? "on" : "";
   });
@@ -411,7 +438,64 @@ function preset(p) {
   el("to").value = f(b);
   load();
 }
+var H = { rows: [], loaded: false, shown: 0 }, HID = 0, HPAGE = 200;
 
+function hpre(p) {
+  var n = new Date();
+  var f = function (d) { return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); };
+  var a = n, b = n;
+  if (p === "week") a = new Date(n.getFullYear(), n.getMonth(), n.getDate() - 6);
+  else if (p === "month") a = new Date(n.getFullYear(), n.getMonth(), 1);
+  else if (p === "last") { a = new Date(n.getFullYear(), n.getMonth() - 1, 1); b = new Date(n.getFullYear(), n.getMonth(), 0); }
+  el("hfrom").value = f(a);
+  el("hto").value = f(b);
+  loadHist();
+}
+
+function loadHist() {
+  var my = ++HID;
+  el("hbody").innerHTML = '<tr><td colspan="9" class="empty">Loading history...</td></tr>';
+  el("hmore").innerHTML = "";
+  el("hcount").textContent = "";
+  el("hshow").disabled = true;
+  var url = API_URL + "?action=history&from=" + encodeURIComponent(el("hfrom").value) +
+    "&to=" + encodeURIComponent(el("hto").value) + "&staff=" + qe();
+  fetch(url)
+    .then(function (r) { return r.json(); })
+    .then(function (res) {
+      if (my !== HID) return;
+      if (!res.ok) { el("hbody").innerHTML = '<tr><td colspan="9" class="empty">' + esc(res.msg) + '</td></tr>'; return; }
+      H.rows = res.data.rows || [];
+      H.cut = res.data.cut;
+      H.loaded = true;
+      var cli = {}, emp = {};
+      H.rows.forEach(function (r) { cli[r[2]] = 1; emp[r[3]] = 1; });
+      var cs = el("hcli"), es = el("hemp");
+      cs.innerHTML = '<option value="">All Clients</option>' + Object.keys(cli).sort().map(function (c) { return "<option>" + esc(c) + "</option>"; }).join("");
+      es.innerHTML = '<option value="">All Employees</option>' + Object.keys(emp).sort().map(function (c) { return "<option>" + esc(c) + "</option>"; }).join("");
+      es.style.display = ADMIN ? "" : "none";
+      renderHist();
+    })
+    .catch(function () {
+      if (my !== HID) return;
+      el("hbody").innerHTML = '<tr><td colspan="9" class="empty">Could not load the history. Please check your internet connection and try again.</td></tr>';
+    })
+    .finally(function () { if (my === HID) el("hshow").disabled = false; });
+}
+
+function renderHist(more) {
+  var c = el("hcli").value, e = ADMIN ? el("hemp").value : "";
+  var rows = H.rows.filter(function (r) { return (!c || r[2] === c) && (!e || r[3] === e); });
+  if (!more) H.shown = HPAGE; else H.shown += HPAGE;
+  var total = rows.reduce(function (s, r) { return s + r[6]; }, 0);
+  el("hcount").innerHTML = rows.length + " entries | Total time: <b>" + t(total) + "</b>" + (H.cut ? " | Showing the first 6000 entries. Please choose a shorter date range." : "");
+  el("hbody").innerHTML = rows.slice(0, H.shown).map(function (r, i) {
+    return '<tr><td>' + (i + 1) + '</td><td class="num">' + dmy(r[0]) + '</td><td class="num">' + esc(r[1]) + '</td><td class="nm">' + esc(r[2]) +
+      '</td><td class="nm">' + esc(r[3]) + '</td><td>' + esc(r[4]) + '</td><td class="desc">' + (r[5] ? esc(r[5]) : '<span class="sub">-</span>') +
+      '</td><td class="num">' + t(r[6]) + '</td><td><span class="bd ' + (r[7] === "Done" ? "ok" : "pend") + '">' + (r[7] === "Done" ? "&#10003; Done" : "Pending") + '</span></td></tr>';
+  }).join("") || '<tr><td colspan="9" class="empty">No history found for this selection. Try different dates or filters.</td></tr>';
+  el("hmore").innerHTML = rows.length > H.shown ? '<button class="pb" onclick="renderHist(true)">Show more (' + (rows.length - H.shown) + ' remaining)</button>' : "";
+}
 function enter(email) {
   EMAIL = email.trim().toLowerCase();
   ADMIN = ["raj@ugbolmalassociates.com", "akshata@ugbolmalassociates.com"].indexOf(EMAIL) >= 0;
