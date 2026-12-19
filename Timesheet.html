@@ -141,12 +141,12 @@ body.lock{overflow:hidden}
   <div id="sum"></div>
   <p id="chk" style="margin:0 0 10px;font-size:13px;text-align:center"></p>
   <div class="tabs">
-    <button data-t="clients" class="on" onclick="tab('clients')">1. Client-wise</button>
-    <button data-t="staff" onclick="tab('staff')">2. Employee-wise</button>
-    <button data-t="types" onclick="tab('types')">3. Work type</button>
-   <button data-t="daily" onclick="tab('daily')">4. Daily</button>
-   <button data-t="hist" onclick="tab('hist')">5. Client history</button>
-    <button data-t="board" onclick="tab('board')">6. Employee board</button>
+    <button data-t="clients" class="on" onclick="tab('clients')">Client-wise</button>
+    <button data-t="staff" onclick="tab('staff')">Employee-wise</button>
+    <button data-t="types" onclick="tab('types')">Work type</button>
+   <button data-t="daily" onclick="tab('daily')">Daily</button>
+   <button data-t="hist" onclick="tab('hist')">Client history</button>
+    <button data-t="board" onclick="tab('board')">Employee board</button>
   </div>
 
   <div class="page" id="p_clients" style="display:block">
@@ -654,7 +654,7 @@ function renderBoard() {
     var st;
     if (!x[1]) st = '<span class="pill bad"><i>!</i><span>No slots (leave / holiday)</span></span>';
     else if (!x[2]) st = '<span class="pill bad"><i>!</i><span>Not started</span></span>';
-    else if (x[2] >= x[1]) st = '<span class="pill ok"><i>&#10003;</i><span>Complete</span></span>';
+    else if (x[4] >= 450 || x[2] >= x[1]) st = '<span class="pill ok"><i>&#10003;</i><span>Updated</span></span>';
     else st = '<span class="pill warn"><i>!</i><span>In progress</span></span>';
     var pc = x[1] ? Math.round(x[2] * 100 / x[1]) : 0;
     return '<tr><td>' + (i + 1) + '</td><td class="nm">' + esc(x[0]) + '</td><td class="num">' + x[1] + '</td><td class="num">' + x[2] +
