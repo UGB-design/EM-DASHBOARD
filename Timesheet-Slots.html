@@ -187,6 +187,8 @@ td:has(.btn[id^="sv_"]){white-space:nowrap}
 .rbar{display:flex;justify-content:space-between;align-items:center;padding:8px 16px;background:#0b5f5c;color:#fff}
 #rframe{flex:1;width:100%;border:0}
 @media print{#rbox{display:none!important}}
+  .userbox{right:12px!important;top:8px!important;padding-right:0!important}
+header::after{display:none}   /* right corner design hata, taaki naam saaf dikhe */
 </style>
 </head>
 <body>
@@ -222,7 +224,7 @@ td:has(.btn[id^="sv_"]){white-space:nowrap}
     <label style="font-size:14px">From <input type="date" id="fFrom" onchange="page=0;render()"></label>
     <label style="font-size:14px">To <input type="date" id="fTo" onchange="page=0;render()"></label>
     <label style="font-size:14px"><input type="checkbox" id="fOpt" onchange="page=0;render()"> Show optional slots</label>
-    <button class="btn2" id="vrBtn" onclick="openReport()">&#128202; View Report</button>
+    <button class="btn2" id="vrBtn" onclick="openReport()"> View Report</button>
     <button class="btn2" onclick="printTable()">&#128424; Print</button>
    <button class="btn2" onclick="openAddClient()">+ Add Client</button>
 <span id="acBox" style="display:none">
