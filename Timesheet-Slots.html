@@ -193,7 +193,7 @@ header::after{display:none}   /* right corner design hata, taaki naam saaf dikhe
 </style>
 </head>
 <body>
-<div id="gate"><div class="gcard"><h2>Sign in</h2><p>Enter your work email to open the timesheet.</p><input type="email" id="gmail" placeholder="you@ugbolmalassociates.com" autocomplete="email" onkeydown="if(event.key==='Enter')tryGate()"><div id="gerr">Please enter a valid email address.</div><button onclick="tryGate()">Continue</button></div></div>
+<div id="gate"><div class="gcard"><h2>Sign in</h2><p>Enter your work email to open the timesheet.</p><input type="email" id="gmail" placeholder="you@ugbolmalassociates.com" autocomplete="email" onkeydown="if(event.key==='Enter')tryGate()"><div id="gerr">Please enter a valid email address.</div><button onclick="tryGate()">Continue</button><div id="gbtn" style="margin-top:12px;display:flex;justify-content:center"></div></div></div>
 <header>
   <div class="userbox" style="margin-right:200px"><div class="user" id="who">Loading...</div><button class="btn2" onclick="signOut()" style="padding:3px 12px;font-size:12px">Sign out</button></div>
   <h1>UMESH BOLMAL &amp; ASSOCIATES</h1>
@@ -315,7 +315,8 @@ function mkRun(ok, fail) {
     };
   }});
 }
-window.google = { script: { run: mkRun(null, null) } };
+window.google = window.google || {};
+window.google.script = { run: mkRun(null, null) };
 var D = {rows:[], types:[], tasks:[], clients:[], slots:[], slotMins:{}}, page = 0, PER = 10, DR = {}, popId = "", tpopId = "";
 var curStaff = "", LSK = "", busy = {}, SEL = {}, OPT = {}, EDIT = {};
 
@@ -1019,5 +1020,21 @@ function signOut() {
   if (saved) startApp(saved); else document.getElementById("gate").style.display = "flex";
 })();
 </script>
+<script>
+function initGoogle() {
+  if (localStorage.getItem("tsAppEmail")) return;
+  google.accounts.id.initialize({
+    client_id: "567925868040-kv22o4qhj5rmreiaka4odpth50v99ndf.apps.googleusercontent.com",
+    callback: function (res) {
+      var p = JSON.parse(atob(res.credential.split(".")[1].replace(/-/g, "+").replace(/_/g, "/")));
+      document.getElementById("gmail").value = p.email;
+      tryGate();
+    }
+  });
+  google.accounts.id.renderButton(document.getElementById("gbtn"), { theme: "outline", size: "large", width: 300 });
+  google.accounts.id.prompt();
+}
+</script>
+<script src="https://accounts.google.com/gsi/client" onload="initGoogle()" async></script>
 </body>
 </html>
