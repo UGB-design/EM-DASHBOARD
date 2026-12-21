@@ -91,16 +91,61 @@
 .gcard input{width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;font-size:14px;margin-bottom:10px}
 .gcard button{width:100%;background:var(--pri);color:#fff;font-weight:700;padding:10px}
 #gerr{color:#b91c1c;font-size:12px;margin:-4px 0 10px;display:none}
+  /* ===== NEW DESIGN ===== */
+body{background:#fbfaf6;color:#0f1b33}
+header{position:relative;display:block;text-align:center;background:none;color:#0b1f44;padding:14px 24px 6px;min-height:100px}
+header::before,header::after{content:"";position:absolute;top:0;width:220px;height:90px;pointer-events:none;background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 220 90' preserveAspectRatio='none'><path d='M0 0H220C130 10 70 40 0 90Z' fill='%23d4a12a'/><path d='M0 0H200C120 8 60 35 0 78Z' fill='%23086b6b'/><path d='M0 0H120C70 6 30 20 0 45Z' fill='%2314918c'/></svg>") no-repeat;background-size:100% 100%}
+header::before{left:0}
+header::after{right:0;transform:scaleX(-1)}
+header h1{font-family:Georgia,serif;font-size:36px;color:#0b1f44}
+header .sub{font-family:Georgia,serif;font-size:24px;font-weight:700;color:#0f766e;opacity:1;display:flex;justify-content:center;align-items:center;gap:20px}
+header .sub::before,header .sub::after{content:"";width:80px;height:3px;background:#d4a12a}
+.userbox{display:flex;justify-content:flex-end;align-items:center;gap:8px;position:relative;z-index:2}
+header .user{color:#0b1f44}
+.wrap{padding-bottom:20px}
+#abox{border:1px solid #f1ddb0;border-left:1px solid #f1ddb0!important;background:#fdf1d8!important}
+
+.card{display:grid;grid-template-columns:52px 1fr;column-gap:18px;align-items:center;padding:14px 40px;border:1px solid rgba(0,0,0,.06)}
+.card::before{content:"";grid-row:span 2;height:52px;background:center/contain no-repeat}
+.card b{font-size:28px;align-self:end}
+.card span{color:#0f1b33;font-size:15px;align-self:start}
+.card:nth-child(1){background:#def3e6}
+.card:nth-child(2){background:#fdeed3}
+.card:nth-child(3){background:#dcf0fc}
+.card:nth-child(4){background:#eae3f8}
+.card:nth-child(1)::before{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2315803d' stroke-width='2'><rect x='5' y='4' width='14' height='17' rx='2'/><path d='M9 4V2h6v2M8 13l3 3 5-6'/></svg>")}
+.card:nth-child(2)::before{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23f59e0b' stroke-width='2'><rect x='3' y='5' width='18' height='16' rx='2'/><path d='M3 10h18M8 2v5M16 2v5M7 14h2M11 14h2M15 14h2M7 17h2M11 17h2'/></svg>")}
+.card:nth-child(3)::before{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231e4f8f' stroke-width='2'><circle cx='12' cy='14' r='8'/><path d='M12 10v4M9 2h6M12 2v4M18 6l2 2'/></svg>")}
+.card:nth-child(4)::before{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23312e81' stroke-width='2'><circle cx='12' cy='12' r='10'/><path d='M12 6v6l4 2'/></svg>")}
+
+.bar button[onclick="printTable()"]{background:#eefaf8;border:1px solid #99cfc8;font-weight:600}
+.bar button[onclick="openAddClient()"]{background:#0b5f5c;color:#fff;font-weight:600;margin-left:auto}
+.tablebox{border:1px solid #d5e5e3}
+th{background:#0b5f5c;padding:13px 10px;font-size:15px}
+th:first-child{border-radius:10px 0 0 0}
+th:last-child{border-radius:0 10px 0 0}
+td{vertical-align:middle;padding:7px 12px}
+tr:nth-child(even) td{background:#eef7f7}
+td input.cbox{border:0;background-color:transparent!important;background-image:none!important}
+.pill,.pill.Pending,.pill.Done{background:none;font-size:14px;font-weight:700;display:inline-flex;align-items:center;gap:8px;white-space:nowrap;padding:0}
+.pill.Pending{color:#f59e0b}
+.pill.Done{color:#15803d}
+.pill::before{content:"";width:24px;height:24px;background:center/contain no-repeat}
+.pill.Pending::before{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23f59e0b' stroke-width='2.5'><circle cx='12' cy='12' r='10'/><path d='M12 6v6l4 2'/></svg>")}
+.pill.Done::before{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><circle cx='12' cy='12' r='11' fill='%2316a34a'/><path d='M6 12l4 4 8-8' fill='none' stroke='white' stroke-width='3'/></svg>")}
+td .btn[id^="b_"]{background:#fff;color:#15803d;border:1px solid #16a34a;font-weight:700;white-space:nowrap}
+td .btn[id^="b_"]::before{content:"\2713  "}
+.btn3{background:#0d6efd;margin:0;padding:6px 18px;font-weight:600}
+body::after{content:"";display:block;height:60px;background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1000 60' preserveAspectRatio='none'><path d='M0 5C250 70 700 50 1000 5V60H0Z' fill='%23d4a12a'/><path d='M0 15C250 75 700 58 1000 15V60H0Z' fill='%23086b6b'/></svg>") no-repeat;background-size:100% 100%}
+@media print{header::before,header::after,body::after,.userbox{display:none!important}}
 </style>
 </head>
 <body>
 <div id="gate"><div class="gcard"><h2>Sign in</h2><p>Enter your work email to open the timesheet.</p><input type="email" id="gmail" placeholder="you@ugbolmalassociates.com" autocomplete="email" onkeydown="if(event.key==='Enter')tryGate()"><div id="gerr">Please enter a valid email address.</div><button onclick="tryGate()">Continue</button></div></div>
 <header>
-  <div>
-    <h1>UMESH BOLMAL &amp; ASSOCIATES</h1>
-    <div class="sub">Chartered Accountants &nbsp;|&nbsp; Daily Timesheet</div>
-  </div>
-<div style="text-align:right"><div class="user" id="who">Loading...</div><button class="btn2" onclick="signOut()" style="margin-top:4px;padding:3px 12px;font-size:12px">Sign out</button></div>
+  <div class="userbox" style="margin-right:200px"><div class="user" id="who">Loading...</div><button class="btn2" onclick="signOut()" style="padding:3px 12px;font-size:12px">Sign out</button></div>
+  <h1>UMESH BOLMAL &amp; ASSOCIATES</h1>
+  <div class="sub">Chartered Accountants</div>
 </header>
 
 <div class="wrap">
@@ -604,11 +649,8 @@ function render() {
                  '<button class="btn2" onclick="cancelEdit(\'' + id + '\')">Cancel</button>';
             } else {
         task = nc > 1 ? numList(r[6], " | ") : esc(r[6]);
-        action = "&#10003; Completed";
-        if (r[10] === D.todayIso && r[5] !== "LUNCH BREAK")
-          task = '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px">' +
-                 '<div>' + task + '</div>' +
-                 '<button class="btn3" style="margin-left:0;flex:0 0 auto" onclick="startEdit(\'' + id + '\')">&#9998; Edit</button></div>';
+               action = (r[10] === D.todayIso && r[5] !== "LUNCH BREAK")
+          ? '<button class="btn3" onclick="startEdit(\'' + id + '\')">&#9998; Edit</button>' : "";
       }
     } else {
       selc = '<input type="checkbox" id="sc_' + id + '"' + (SEL[r[0]] ? " checked" : "") +
@@ -623,7 +665,7 @@ function render() {
     return '<tr><td class="selcol">' + selc + "</td><td>" + esc(r[1]) + "</td><td>" + esc(r[3]) +
       (isOpt(r[3]) ? ' <span class="opt">Optional</span>' : "") + "</td><td>" + client +
       "</td><td>" + type + "</td><td>" + task +
-      '</td><td><span class="pill ' + esc(r[7]) + '">' + esc(r[7]) + "</span></td><td>" + action + "</td></tr>";
+      '</td><td><span class="pill ' + esc(r[7]) + '">' + (r[7] === "Done" ? "Completed" : esc(r[7])) + "</span></td><td>"+ action + "</td></tr>";
   }).join("") : '<tr><td colspan="8">No records found.</td></tr>';
 
   view.forEach(function (r) { if (r[7] !== "Done") showSum(r[0]); });
