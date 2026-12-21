@@ -309,7 +309,7 @@ header{padding-top:50px!important}
   <div class="plist" id="tlistbox"></div>
   <div class="pinfo" id="tinfo"></div>
 </div>
-<div id="selbar"><span id="selcnt"></span><button class="btn" id="bulkBtn" onclick="bulkDone()">Mark Selected as Done</button><button class="btn2" onclick="clearSel()">Clear</button></div>
+<div id="selbar"><span id="selcnt"></span><button class="btn2" onclick="copyToSelected()">Copy to Selected</button><button class="btn" id="bulkBtn" onclick="bulkDone()">Mark Selected as Done</button><button class="btn2" onclick="clearSel()">Clear</button></div>
 <div id="toast"></div>
   <div id="rbox">
   <div class="rbar"><b>Timesheet Report</b><button class="btn2" onclick="closeReport()">&#10005; Back to Timesheet</button></div>
@@ -820,6 +820,21 @@ function selectAll(on) {
   });
   if (on && !cnt) toast("Please fill in Client, Work Type and Task Description first, then use Select All.", 4000);
   render();
+}
+  function copyToSelected() {
+  var ids = selIds();
+  var src = ids.filter(touched)[0];
+  if (!src) { toast("Pehle ek selected row mein details bharo."); return; }
+  if (DR[src].t === "LUNCH BREAK") { toast("Lunch Break copy nahi hota."); return; }
+  var n = 0;
+  ids.forEach(function (id) {
+    var d = DR[id] || {};
+    if (id === src || d.c || d.t || d.k) return;   // bhari hui row ko mat chhedo
+    DR[id] = JSON.parse(JSON.stringify(DR[src]));
+    n++;
+  });
+  saveDR(); render();
+  toast(n ? n + " row(s) mein copy ho gaya." : "Koi khali selected row nahi mili.");
 }
 function clearSel() { SEL = {}; render(); }
 
