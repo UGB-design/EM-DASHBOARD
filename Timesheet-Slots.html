@@ -190,10 +190,11 @@ td:has(.btn[id^="sv_"]){white-space:nowrap}
 @media print{#rbox{display:none!important}}
   .userbox{right:12px!important;top:8px!important;padding-right:0!important}
 header::after{display:none}   /* right corner design hata, taaki naam saaf dikhe */
+  #gmail,#gerr,#gate .gcard > button{display:none!important}
 </style>
 </head>
 <body>
-<div id="gate"><div class="gcard"><h2>Sign in</h2><p>Enter your work email to open the timesheet.</p><input type="email" id="gmail" placeholder="you@ugbolmalassociates.com" autocomplete="email" onkeydown="if(event.key==='Enter')tryGate()"><div id="gerr">Please enter a valid email address.</div><button onclick="tryGate()">Continue</button><div id="gbtn" style="margin-top:12px;display:flex;justify-content:center"></div></div></div>
+<div id="gate"><div class="gcard"><h2>Sign in</h2><p>Sign in with your work Google account.</p><input type="email" id="gmail" placeholder="you@ugbolmalassociates.com" autocomplete="email" onkeydown="if(event.key==='Enter')tryGate()"><div id="gerr">Please enter a valid email address.</div><button onclick="tryGate()">Continue</button><div id="gbtn" style="margin-top:12px;display:flex;justify-content:center"></div></div></div>
 <header>
   <div class="userbox" style="margin-right:200px"><div class="user" id="who">Loading...</div><button class="btn2" onclick="signOut()" style="padding:3px 12px;font-size:12px">Sign out</button></div>
   <h1>UMESH BOLMAL &amp; ASSOCIATES</h1>
