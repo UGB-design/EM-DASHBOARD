@@ -236,6 +236,9 @@ header{padding-top:50px!important}
 .pclose:hover{background:#b91c1c;color:#fff}
   .plist div.rec:after{content:"\2605  Recent";float:right;font-size:11px;color:#d97706}
 .same{display:block;margin-top:4px;padding:4px 10px;font-size:12px;white-space:nowrap}
+  #cpop{width:760px;max-width:95vw}
+#clistbox{max-height:48vh}
+.pop,.plist,#cwt{overscroll-behavior:contain}
 </style>
 </head>
 <body>
@@ -483,8 +486,9 @@ function openPop(el, id) {
   drawClients();
  refreshClients(false);
   s.focus();
+    document.body.style.overflow = "hidden";
 }
-function closePop() { document.getElementById("cpop").style.display = "none"; popId = ""; }
+function closePop() { document.getElementById("cpop").style.display = "none"; popId = ""; document.body.style.overflow = ""; }
 function drawClients() {
   var raw = document.getElementById("csearch").value.trim();
   var q = raw.toLowerCase();
@@ -616,7 +620,7 @@ function openTPop(el, id) {
   drawTasks();
   s.focus();
 }
-function closeTPop() { document.getElementById("tpop").style.display = "none"; tpopId = ""; }
+function closeTPop() { document.getElementById("tpop").style.display = "none"; tpopId = ""; document.body.style.overflow = ""; }
 
 function drawTasks() {
   var raw = document.getElementById("tsearch").value.trim();
