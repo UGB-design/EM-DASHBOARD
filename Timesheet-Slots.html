@@ -232,6 +232,8 @@ header{padding-top:50px!important}
 .btn3::before{content:"";width:14px;height:14px;flex:none;
   background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231d4ed8' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'><path d='M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z'/></svg>") center/contain no-repeat}
 .btn3:hover{background:#eef4ff;border-color:#1d4ed8}
+  .pclose{position:absolute;top:6px;right:8px;width:30px;height:30px;line-height:30px;text-align:center;border-radius:6px;cursor:pointer;font-size:16px;font-weight:700;color:#b91c1c;background:#fff;border:1px solid #fca5a5;z-index:2}
+.pclose:hover{background:#b91c1c;color:#fff}
 </style>
 </head>
 <body>
@@ -293,6 +295,7 @@ header{padding-top:50px!important}
 
 <!-- Client popup -->
 <div class="pop" id="cpop">
+  <span class="pclose" title="Close" onclick="closePop()">&#10005;</span>
   <div class="pclear" onclick="pickClient('')">&#10005; Clear all</div>
   <div class="puse" style="display:block" onclick="closePop()">&#10003; Done (close)</div>
   <div id="cwt"></div>
@@ -824,8 +827,8 @@ function selectAll(on) {
   function copyToSelected() {
   var ids = selIds();
   var src = ids.filter(touched)[0];
-  if (!src) { toast("Pehle ek selected row mein details bharo."); return; }
-  if (DR[src].t === "LUNCH BREAK") { toast("Lunch Break copy nahi hota."); return; }
+  if (!src) { toast("Please fill in the details in at least one selected row first."); return; }
+  if (DR[src].t === "LUNCH BREAK") { toast("Lunch Break cannot be copied to other rows."); return; }
   var n = 0;
   ids.forEach(function (id) {
     var d = DR[id] || {};
@@ -834,7 +837,7 @@ function selectAll(on) {
     n++;
   });
   saveDR(); render();
-  toast(n ? n + " row(s) mein copy ho gaya." : "Koi khali selected row nahi mili.");
+  toast(n ? "Details copied to " + n + " row(s) successfully." : "No empty rows selected. Please tick the empty rows you want to copy to.", 4000);
 }
 function clearSel() { SEL = {}; render(); }
 
