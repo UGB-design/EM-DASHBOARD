@@ -235,10 +235,17 @@ header{padding-top:50px!important}
   .pclose{position:absolute;top:6px;right:8px;width:30px;height:30px;line-height:30px;text-align:center;border-radius:6px;cursor:pointer;font-size:16px;font-weight:700;color:#b91c1c;background:#fff;border:1px solid #fca5a5;z-index:2}
 .pclose:hover{background:#b91c1c;color:#fff}
   .plist div.rec:after{content:"\2605  Recent";float:right;font-size:11px;color:#d97706}
-.same{display:block;margin-top:4px;padding:4px 10px;font-size:12px;white-space:nowrap}
   #cpop{width:760px;max-width:95vw}
 #clistbox{max-height:48vh}
 .pop,.plist,#cwt{overscroll-behavior:contain}
+  td:has(.more){white-space:nowrap}
+.more{display:inline-block;position:relative;margin-left:4px;vertical-align:middle}
+.dots{background:none;font-size:20px;line-height:1;padding:6px 10px;color:#374151}
+.dots:hover{background:#e5e7eb}
+.menu{display:none;position:absolute;right:0;top:100%;background:#fff;border:1px solid var(--line);border-radius:8px;box-shadow:0 6px 18px rgba(0,0,0,.18);z-index:20}
+.more.open .menu{display:block}
+.menu button{background:#fff;white-space:nowrap;padding:10px 16px;font-size:13px}
+.menu button:hover{background:#eef4ff}
 </style>
 </head>
 <body>
@@ -604,6 +611,7 @@ function showSum(id) {
   if (dk) { dk.style.display = ""; if (lk) { dk.value = ""; dr(id, "k", ""); } }
   if (wt) wt.classList.toggle("lk", lk);
   if (wk) wk.classList.toggle("lk", lk);
+    updateMenus();
 }
 
 function numList(s, sep) {
@@ -796,7 +804,7 @@ function render() {
       task = '<div class="lkw" id="x_' + id + '"><input class="cbox" style="width:220px" id="k_' + id + '" readonly placeholder="Select task / enter details" value="' + esc(d.k || "") +
         '" onclick="openTPop(this,\'' + id + '\')"></div>';
       action = '<button class="btn" id="b_' + id + '" onclick="quickDone(\'' + id + '\')">Mark as Done</button>';
-            action += '<button class="btn2 same" onclick="sameAsPrevious(\'' + id + '\')">Same as Previous</button>';
+                  action += '<span class="more" id="m_' + id + '"><button class="dots" title="More options" onclick="toggleMenu(event,\'' + id + '\')">&#8942;</button><span class="menu"><button onclick="sameAsPrevious(\'' + id + '\')">Same as Previous</button></span></span>';
     }
     return '<tr><td class="selcol">' + selc + "</td><td>" + esc(r[1]) + "</td><td>" + esc(r[3]) +
       (isOpt(r[3]) ? ' <span class="opt">Optional</span>' : "") + "</td><td>" + client +
@@ -821,24 +829,41 @@ function rememberClients(str) {
   });
   try { localStorage.setItem(rcKey(), JSON.stringify(list.slice(0, 10))); } catch (e) {}
 }
-
-function sameAsPrevious(id) {
-  if (touched(id) || (DR[id] || {}).k) { toast("This row already has details."); return; }
-  var cur = rowById(id), i = D.rows.indexOf(cur) - 1;
-  for (; i >= 0; i--) {
+function findPrevious(id) {
+  var cur = rowById(id);
+  if (!cur || touched(id) || (DR[id] || {}).k) return null;
+  for (var i = D.rows.indexOf(cur) - 1; i >= 0; i--) {
     var r = D.rows[i], d = DR[r[0]] || {};
     if (r[10] !== cur[10] || r[5] === "LUNCH BREAK" || d.t === "LUNCH BREAK") continue;
     if (r[7] === "Done") {
       var many = String(r[4]).split(", ").length > 1;
-      DR[id] = { c: r[4], w: many ? String(r[5]).split(", ") : [r[5]], kk: many ? String(r[6]).split(" | ") : [r[6]] };
-    } else if (d.c || d.t) {
-      DR[id] = JSON.parse(JSON.stringify(d));
-    } else continue;
-    saveDR(); render();
-    return;
+      return { c: r[4], w: many ? String(r[5]).split(", ") : [r[5]], kk: many ? String(r[6]).split(" | ") : [r[6]] };
+    }
+    if (d.c || d.t) return JSON.parse(JSON.stringify(d));
   }
-  toast("No previous entry found for this date.");
+  return null;
 }
+function sameAsPrevious(id) {
+  var prev = findPrevious(id);
+  if (!prev) return;
+  DR[id] = prev;
+  saveDR(); render();
+}
+function updateMenus() {
+  document.querySelectorAll("#tb .more").forEach(function (m) {
+    m.style.visibility = findPrevious(m.id.slice(2)) ? "visible" : "hidden";
+  });
+}
+function toggleMenu(e, id) {
+  e.stopPropagation();
+  var m = document.getElementById("m_" + id), open = m.classList.contains("open");
+  closeMenus();
+  if (!open) m.classList.add("open");
+}
+function closeMenus() {
+  document.querySelectorAll(".more.open").forEach(function (m) { m.classList.remove("open"); });
+}
+document.addEventListener("click", closeMenus);
 /* ---------- Selection (bulk Mark as Done) ---------- */
 function selIds() {
   return D.rows.filter(function (r) { return SEL[r[0]] && r[7] !== "Done"; }).map(function (r) { return r[0]; });
