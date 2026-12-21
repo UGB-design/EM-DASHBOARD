@@ -178,6 +178,15 @@ td:has(.btn[id^="sv_"]){white-space:nowrap}
   #abox > div > div:first-child{padding:0 30px 0 12px;font-size:14px}
   #abody{margin-left:10px;padding-left:10px}
 }
+  /* ===== Name box transparent ===== */
+.userbox{background:transparent!important;box-shadow:none!important;right:225px}
+
+/* ===== View Report ===== */
+#vrBtn{background:#fdf0d5;border:1px solid #e9c46a;font-weight:600}
+#rbox{display:none;position:fixed;inset:0;z-index:200;background:#fbfaf6;flex-direction:column}
+.rbar{display:flex;justify-content:space-between;align-items:center;padding:8px 16px;background:#0b5f5c;color:#fff}
+#rframe{flex:1;width:100%;border:0}
+@media print{#rbox{display:none!important}}
 </style>
 </head>
 <body>
@@ -213,6 +222,7 @@ td:has(.btn[id^="sv_"]){white-space:nowrap}
     <label style="font-size:14px">From <input type="date" id="fFrom" onchange="page=0;render()"></label>
     <label style="font-size:14px">To <input type="date" id="fTo" onchange="page=0;render()"></label>
     <label style="font-size:14px"><input type="checkbox" id="fOpt" onchange="page=0;render()"> Show optional slots</label>
+    <button class="btn2" id="vrBtn" onclick="openReport()">&#128202; View Report</button>
     <button class="btn2" onclick="printTable()">&#128424; Print</button>
    <button class="btn2" onclick="openAddClient()">+ Add Client</button>
 <span id="acBox" style="display:none">
@@ -256,6 +266,22 @@ td:has(.btn[id^="sv_"]){white-space:nowrap}
 </div>
 <div id="selbar"><span id="selcnt"></span><button class="btn" id="bulkBtn" onclick="bulkDone()">Mark Selected as Done</button><button class="btn2" onclick="clearSel()">Clear</button></div>
 <div id="toast"></div>
+  <div id="rbox">
+  <div class="rbar"><b>Timesheet Report</b><button class="btn2" onclick="closeReport()">&#10005; Back to Timesheet</button></div>
+  <iframe id="rframe" title="Timesheet Report"></iframe>
+</div>
+<script>
+function openReport() {
+  document.getElementById("rframe").src = "https://ugb-design.github.io/EM-DASHBOARD/Timesheet.html";
+  document.getElementById("rbox").style.display = "flex";
+  document.body.style.overflow = "hidden";
+}
+function closeReport() {
+  document.getElementById("rbox").style.display = "none";
+  document.getElementById("rframe").src = "about:blank";
+  document.body.style.overflow = "";
+}
+</script>
 
 <script>
 var API_URL = "https://script.google.com/macros/s/AKfycbz6nPOtkE2oZpbAn_eCgLp88-zkU-sNh7sA7YgAUkRfcl76HFHbfl8uyxQk0zFBMLcd/exec";   // the new deployment URL (ends with /exec)
