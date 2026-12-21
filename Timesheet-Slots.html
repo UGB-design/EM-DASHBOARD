@@ -3,6 +3,7 @@
 <head>
 <base target="_top">
 <meta charset="utf-8">
+<title>Timesheet</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
   :root{--bg:#f4f6fb;--card:#fff;--ink:#1d2433;--mute:#6b7280;--pri:#2c3a8c;--ok:#1f9d6b;--warn:#d97706;--line:#e5e7eb}
@@ -332,7 +333,8 @@ function cleanOldDrafts() {
 function errMsg(e) { return (e && e.message) ? e.message : (typeof e === "string" ? e : "Server busy"); }
 
 function load(asStaff) {
-  google.script.run.withSuccessHandler(function (d) {
+  var key = "cache_" + EMAIL;
+  function show(d) {
     D = d; page = 0;
     curStaff = asStaff || "";
     LSK = "ts_" + d.email + "_" + (d.name || "") + "_" + d.todayIso;
@@ -363,7 +365,17 @@ function load(asStaff) {
     if (!fF.value) fF.value = d.todayIso;
     if (!fT.value) fT.value = d.todayIso;
     fill("fType", d.types, "All Work Types");
-    render();
+       render();
+  }
+  if (!asStaff) {
+    try {
+      var old = JSON.parse(localStorage.getItem(key));
+      if (old && old.todayIso === new Date().toLocaleDateString("en-CA")) show(old);
+    } catch (x) {}
+  }
+  google.script.run.withSuccessHandler(function (d) {
+    if (!asStaff) { try { localStorage.setItem(key, JSON.stringify(d)); } catch (x) {} }
+    show(d);
   }).withFailureHandler(function (e) {
     var el = document.getElementById("err");
     el.style.display = "block";
@@ -998,6 +1010,7 @@ function tryGate() {
 }
 function signOut() {
   try { localStorage.removeItem("tsAppEmail"); } catch (x) {}
+    try { localStorage.removeItem("cache_" + EMAIL); } catch (x) {}
   location.reload();
 }
 (function () {
