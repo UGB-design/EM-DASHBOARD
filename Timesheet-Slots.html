@@ -234,6 +234,8 @@ header{padding-top:50px!important}
 .btn3:hover{background:#eef4ff;border-color:#1d4ed8}
   .pclose{position:absolute;top:6px;right:8px;width:30px;height:30px;line-height:30px;text-align:center;border-radius:6px;cursor:pointer;font-size:16px;font-weight:700;color:#b91c1c;background:#fff;border:1px solid #fca5a5;z-index:2}
 .pclose:hover{background:#b91c1c;color:#fff}
+  .plist div.rec:after{content:"\2605  Recent";float:right;font-size:11px;color:#d97706}
+.same{display:block;margin-top:4px;padding:4px 10px;font-size:12px;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -487,12 +489,14 @@ function drawClients() {
   var raw = document.getElementById("csearch").value.trim();
   var q = raw.toLowerCase();
   var all = D.clients.filter(function (c) { return !q || c.toLowerCase().indexOf(q) >= 0; });
+    var rec = recentClients().filter(function (c) { return all.indexOf(c) >= 0; });
+  if (!q) all = rec.concat(all.filter(function (c) { return rec.indexOf(c) < 0; }));
   var show = all.slice(0, 100);
   var sel = getSel(popId);
   var box = document.getElementById("clistbox");
   box.innerHTML = show.length
     ? show.map(function (c, i) {
-        return '<div data-i="' + i + '"' + (sel.indexOf(c) >= 0 ? ' class="sel"' : '') + '>' + esc(c) + "</div>";
+        return '<div data-i="' + i + '"' + ' class="' + (sel.indexOf(c) >= 0 ? 'sel ' : '') + (!q && rec.indexOf(c) >= 0 ? 'rec' : '') + '"' + '>' + esc(c) + "</div>";
       }).join("")
     : '<div class="none">No client found. If the client is new, please use the "+ Add Client" button.</div>';
   box.onclick = function (ev) {
@@ -673,6 +677,7 @@ function isoDays(a, b) {
 
 // Row Done hone par local data update: aaj ki row list mein rehti hai, purane din ki row hat jati hai (count dayStats mein jud jata hai)
 function applyDone(row) {
+    rememberClients(row[4]);
   for (var i = 0; i < D.rows.length; i++) {
     if (D.rows[i][0] === row[0]) {
       if (row[10] === D.todayIso) D.rows[i] = row;
@@ -787,6 +792,7 @@ function render() {
       task = '<div class="lkw" id="x_' + id + '"><input class="cbox" style="width:220px" id="k_' + id + '" readonly placeholder="Select task / enter details" value="' + esc(d.k || "") +
         '" onclick="openTPop(this,\'' + id + '\')"></div>';
       action = '<button class="btn" id="b_' + id + '" onclick="quickDone(\'' + id + '\')">Mark as Done</button>';
+            action += '<button class="btn2 same" onclick="sameAsPrevious(\'' + id + '\')">Same as Previous</button>';
     }
     return '<tr><td class="selcol">' + selc + "</td><td>" + esc(r[1]) + "</td><td>" + esc(r[3]) +
       (isOpt(r[3]) ? ' <span class="opt">Optional</span>' : "") + "</td><td>" + client +
@@ -798,7 +804,37 @@ function render() {
   document.getElementById("pinfo").innerText = "Page " + (page + 1) + " of " + pages + " (" + list.length + " records)";
   updateSelBar();
 }
+function rcKey() { return "rc_" + D.email + "_" + (D.name || ""); }
+function recentClients() {
+  try { return JSON.parse(localStorage.getItem(rcKey())) || []; } catch (e) { return []; }
+}
+function rememberClients(str) {
+  var list = recentClients();
+  String(str || "").split(", ").forEach(function (c) {
+    if (!c || c === "-") return;
+    list = list.filter(function (x) { return x !== c; });
+    list.unshift(c);
+  });
+  try { localStorage.setItem(rcKey(), JSON.stringify(list.slice(0, 10))); } catch (e) {}
+}
 
+function sameAsPrevious(id) {
+  if (touched(id) || (DR[id] || {}).k) { toast("This row already has details."); return; }
+  var cur = rowById(id), i = D.rows.indexOf(cur) - 1;
+  for (; i >= 0; i--) {
+    var r = D.rows[i], d = DR[r[0]] || {};
+    if (r[10] !== cur[10] || r[5] === "LUNCH BREAK" || d.t === "LUNCH BREAK") continue;
+    if (r[7] === "Done") {
+      var many = String(r[4]).split(", ").length > 1;
+      DR[id] = { c: r[4], w: many ? String(r[5]).split(", ") : [r[5]], kk: many ? String(r[6]).split(" | ") : [r[6]] };
+    } else if (d.c || d.t) {
+      DR[id] = JSON.parse(JSON.stringify(d));
+    } else continue;
+    saveDR(); render();
+    return;
+  }
+  toast("No previous entry found for this date.");
+}
 /* ---------- Selection (bulk Mark as Done) ---------- */
 function selIds() {
   return D.rows.filter(function (r) { return SEL[r[0]] && r[7] !== "Done"; }).map(function (r) { return r[0]; });
