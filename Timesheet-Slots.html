@@ -413,6 +413,8 @@ function draftNote(text, color) {
   n.style.display = text ? "block" : "none";
   n.style.background = color || "";
   n.textContent = text;
+    clearTimeout(n.t);
+  if (text.indexOf("Draft saved") === 0) n.t = setTimeout(function () { n.style.display = "none"; }, 15000);
 }
 
 function saveDR() {
@@ -585,7 +587,8 @@ function openPop(el, id) {
   s.focus();
     document.body.style.overflow = "hidden";
 }
-function closePop() { document.getElementById("cpop").style.display = "none"; popId = ""; document.body.style.overflow = ""; }
+function closeEPop() { var p = document.getElementById("epop"); if (p) p.style.display = "none"; }
+function closePop() { closeEPop(); document.getElementById("cpop").style.display = "none"; popId = ""; document.body.style.overflow = ""; }
 function drawClients() {
   var raw = document.getElementById("csearch").value.trim();
   var q = raw.toLowerCase();
@@ -870,9 +873,7 @@ function render() {
       if (ed) {
         var line = function (f) { return ed.map(function (x) { return '<div style="margin-bottom:4px">' + f(x) + '</div>'; }).join(""); };
         var on = function (x, key) { return ' data-i="' + ed.indexOf(x) + '" data-k="' + key + '" oninput="setEd(\'' + id + '\',this)"'; };
-       client = line(function (x) { return '<input class="editbox" style="min-width:200px" list="edclients" placeholder="Search client.." value="' + esc(x.c) + '"' + on(x, "c") +
-  ' onfocus="this.dataset.p=this.value;this.value=\'\'" onblur="if(!this.value){this.value=this.dataset.p;setEd(\'' + id + '\',this)}">'; }) +
-          '<datalist id="edclients">' + D.clients.map(function (c) { return '<option value="' + esc(c) + '">'; }).join("") + '</datalist>';
+             client = line(function (x) { return '<input class="editbox" style="min-width:200px;cursor:pointer" readonly value="' + esc(x.c) + '" title="' + esc(x.c) + '" onclick="openEPop(\'' + id + '\',' + ed.indexOf(x) + ')">'; });
         type = line(function (x) { return '<select' + on(x, "w") + '>' + typeOpts(x.w) + '</select>'; });
         task = line(function (x) { return '<input class="editbox" value="' + esc(x.k) + '"' + on(x, "k") + '>'; });
         action = '<button class="btn" id="sv_' + id + '" onclick="saveEdit(\'' + id + '\')">Save</button> ' +
@@ -1089,6 +1090,40 @@ function bulkDone() {
     toast("The server is busy. Checking the latest status...", 3500);
     load(curStaff);      // data sync; draft + selection bache rehte hain
   }).markDoneBulk(items);
+}
+  function openEPop(id, i) {
+  var p = document.getElementById("epop");
+  if (!p) {
+    p = document.createElement("div");
+    p.id = "epop"; p.className = "pop";
+    p.style.cssText = "width:760px;max-width:95vw";
+    p.innerHTML = '<div class="pinfo" style="border:0;font-size:14px;font-weight:700;padding:12px">Select Client</div>' +
+      '<span class="pclose" onclick="closeEPop()">&#10005;</span>' +
+      '<input type="text" id="esearch" placeholder="Search client.." autocomplete="off">' +
+      '<div class="plist" id="elist" style="max-height:60vh"></div>';
+    document.body.appendChild(p);
+    document.addEventListener("mousedown", function (e) { if (!p.contains(e.target)) closeEPop(); });
+  }
+  var s = document.getElementById("esearch"), box = document.getElementById("elist"), show = [];
+  function draw() {
+    var q = s.value.trim().toLowerCase();
+    show = D.clients.filter(function (c) { return c.toLowerCase().indexOf(q) >= 0; });
+    box.innerHTML = show.length
+      ? show.map(function (c, n) { return '<div data-n="' + n + '"' + (c === EDIT[id][i].c ? ' class="sel"' : '') + '>' + esc(c) + '</div>'; }).join("")
+      : '<div class="none">No client found.</div>';
+  }
+  box.onclick = function (e) {
+    var n = e.target.dataset.n;
+    if (n === undefined) return;
+    EDIT[id][i].c = show[Number(n)];
+    closeEPop();
+    render();
+  };
+  s.oninput = draw;
+  s.value = "";
+  p.style.display = "block";
+  draw();
+  s.focus();
 }
 /* ---------- Edit row (sirf aaj ki date) ---------- */
 function startEdit(id) {
