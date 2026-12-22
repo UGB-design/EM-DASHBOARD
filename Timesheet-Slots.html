@@ -263,6 +263,37 @@ header{padding-top:50px!important}
 }
 @media print{#bellWrap{display:none!important}}
   @media print{#dnote{display:none!important}}
+  @media screen and (max-width:800px){
+  .wrap{max-width:100%;padding:10px 10px 90px}
+  header h1{font-size:22px}
+  header .sub{font-size:16px}
+  header .sub::before,header .sub::after{width:30px}
+  .cards{grid-template-columns:1fr 1fr;gap:8px}
+  .card{padding:10px;column-gap:8px}
+  .card b{font-size:17px;white-space:normal}
+  .card span{font-size:12px}
+  .bar input[type=text],.bar label{width:100%;flex:auto}
+  #abody{white-space:normal;flex-wrap:wrap}
+
+  .tablebox{background:none;border:0;box-shadow:none;min-height:0}
+  table,tbody,tr,td{display:block;width:100%}
+  thead{display:none}
+  tr{position:relative;background:#fff;border:1px solid #cfe3e1;border-radius:12px;margin-bottom:12px;padding:10px 12px}
+  td,tr:nth-child(even) td{background:none;border:0;padding:4px 0}
+  td:nth-child(2),td:nth-child(3){display:inline-block;width:auto;margin-right:10px;font-weight:700}
+  td.selcol{position:absolute;top:8px;right:12px;width:auto}
+  td:nth-child(4)::before,td:nth-child(5)::before,td:nth-child(6)::before{display:block;font-size:11px;font-weight:700;color:#0b5f5c;margin-bottom:2px}
+  td:nth-child(4)::before{content:"Client"}
+  td:nth-child(5)::before{content:"Work Type"}
+  td:nth-child(6)::before{content:"Task Description"}
+  td .cbox,td select,td .editbox{width:100%!important;min-width:0!important;font-size:16px}
+  td .btn[id^="b_"]{padding:10px 24px}
+
+  .srow{flex-wrap:wrap}
+  .srow .sname{flex:1 0 80%}
+  .srow select{flex:1 0 100%}
+  #selbar{flex-wrap:wrap;gap:8px}
+}
 </style>
 </head>
 <body>
