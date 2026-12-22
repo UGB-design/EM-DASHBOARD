@@ -711,6 +711,8 @@ function isoDays(a, b) {
 // Row Done hone par local data update: aaj ki row list mein rehti hai, purane din ki row hat jati hai (count dayStats mein jud jata hai)
 function applyDone(row) {
     rememberClients(row[4]);
+    clearTimeout(window.remT);
+  window.remT = setTimeout(loadReminders, 800);
   for (var i = 0; i < D.rows.length; i++) {
     if (D.rows[i][0] === row[0]) {
       if (row[10] === D.todayIso) D.rows[i] = row;
@@ -1144,13 +1146,23 @@ function loadAnnouncements() {
 }
 /* ---------- Reminders (bell) ---------- */
 var REM = null, REM_ERR = "", remView = "";
-var REM_NAMES = { fms: "FMS", checklist: "Checklist", delegation: "Delegation" };
+var REM_NAMES = { timesheet: "Timesheet", fms: "FMS", checklist: "Checklist", delegation: "Delegation" };
+
+var remBusy = false, remAgain = false;
 
 function loadReminders() {
+  if (!EMAIL) return;
+  if (remBusy) { remAgain = true; return; }
+  remBusy = true;
+  function finish() {
+    remBusy = false;
+    drawRem();
+    if (remAgain) { remAgain = false; loadReminders(); }
+  }
   google.script.run.withSuccessHandler(function (d) {
-    REM = d; REM_ERR = ""; drawRem();
+    REM = d; REM_ERR = ""; finish();
   }).withFailureHandler(function (e) {
-    REM_ERR = errMsg(e); drawRem();
+    REM_ERR = errMsg(e); finish();
   }).getReminders();
 }
 
@@ -1164,46 +1176,54 @@ function toggleRem() {
 function openRem(k) { remView = k; drawRem(); }
 
 function drawRem() {
-  var total = REM ? REM.fms.length + REM.checklist.length + REM.delegation.length : 0;
+  var total = 0;
+  if (REM) Object.keys(REM_NAMES).forEach(function (k) { total += (REM[k] || []).length; });
   var badge = document.getElementById("bellCount");
   badge.innerText = total;
   badge.style.display = total ? "block" : "none";
 
   var h = "";
-  if (REM_ERR) h = '<div class="ritem">Error: ' + esc(REM_ERR) + '</div>';
+  if (REM_ERR) h = '<div class="ritem">Unable to load reminders. Please try again.<small>' + esc(REM_ERR) + '</small></div>';
+
   if (!REM) {
-    h = h || '<div class="ritem">Loading...</div>';
+    h = h || '<div class="ritem">Loading your reminders...</div>';
   } else if (!remView) {
-    h += '<div class="rhead">Pending Reminders</div>';
+    h += '<div class="rhead">Pending Tasks</div>';
     Object.keys(REM_NAMES).forEach(function (k) {
       h += '<div class="rsum" onclick="openRem(\'' + k + '\')"><span>' + REM_NAMES[k] +
-           '</span><b>' + REM[k].length + ' &rsaquo;</b></div>';
+           '</span><b>' + (REM[k] || []).length + ' Pending &rsaquo;</b></div>';
     });
+    if (!total) h += '<div class="ritem">You have no pending tasks. Well done!</div>';
   } else {
+    var list = (REM[remView] || []).slice();
     h += '<div class="rhead"><span onclick="openRem(\'\')">&#8592; Back</span>' +
-         REM_NAMES[remView] + ' (' + REM[remView].length + ')</div>';
-    var list = REM[remView].slice();
+         REM_NAMES[remView] + ' (' + list.length + ' Pending)</div>';
     if (remView === "fms") list.sort(function (a, b) { return a.title.localeCompare(b.title); });
     var lastClient = null;
     list.forEach(function (x) {
-      if (remView === "fms") {
-        if (x.title !== lastClient) h += '<div class="ritem" style="background:#eef7f7"><b>' + esc(x.title) + '</b></div>';
+      if (remView === "timesheet") {
+        h += '<div class="ritem">Time Slot: ' + esc(x.title) + '<small>Please fill in your timesheet for this slot.</small></div>';
+      } else if (remView === "fms") {
+        if (x.title !== lastClient) h += '<div class="ritem" style="background:#eef7f7"><b>Client: ' + esc(x.title) + '</b></div>';
         lastClient = x.title;
-        h += '<div class="ritem">' + esc(x.sub) + '<small>' + esc(x.date) + '</small></div>';
+        h += '<div class="ritem">Step: ' + esc(x.sub) + '<small>Planned Date: ' + esc(x.date) + '</small></div>';
       } else {
-        h += '<div class="ritem">' + esc(x.title) + '<small>' + esc(x.sub) + ' | ' + esc(x.date) + '</small></div>';
+        var info = remView === "checklist" ? "Department: " + x.sub : x.sub;
+        var label = remView === "checklist" ? "Planned Date: " : "Due Date: ";
+        h += '<div class="ritem">' + esc(x.title) + '<small>' + esc(info) + ' | ' + label + esc(x.date) + '</small></div>';
       }
     });
-    if (!list.length) h += '<div class="ritem">No pending task.</div>';
+    if (!list.length) h += '<div class="ritem">There are no pending ' + REM_NAMES[remView] + ' tasks.</div>';
   }
   document.getElementById("remPanel").innerHTML = h;
 }
-
 document.addEventListener("mousedown", function (e) {
   if (!document.getElementById("bellWrap").contains(e.target))
     document.getElementById("remPanel").style.display = "none";
 });
-setInterval(function () { if (EMAIL) loadReminders(); }, 5 * 60 * 1000);
+setInterval(function () { if (!document.hidden) loadReminders(); }, 60 * 1000);
+window.addEventListener("focus", loadReminders);
+document.addEventListener("visibilitychange", function () { if (!document.hidden) loadReminders(); });
 
 function startApp(email) {
   EMAIL = email;
