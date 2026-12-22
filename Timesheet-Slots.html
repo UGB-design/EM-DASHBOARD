@@ -352,9 +352,10 @@ function callApi(fn, args) {
   return fetch(API_URL, {
     method: "POST",
     headers: { "Content-Type": "text/plain;charset=utf-8" },
-    body: JSON.stringify({ fn: fn, args: args, email: EMAIL })
+body: JSON.stringify({ fn: fn, args: args, token: localStorage.getItem("tsToken") })
   }).then(function (r) { return r.json(); })
     .then(function (res) {
+      if (res.auth === false) signOut();
       if (!res.ok) throw new Error(res.msg || "Server error");
       return res.data;
     });
@@ -1135,25 +1136,28 @@ function tryGate() {
   startApp(v);
 }
 function signOut() {
-  try { localStorage.removeItem("tsAppEmail"); } catch (x) {}
-    try { localStorage.removeItem("cache_" + EMAIL); } catch (x) {}
+  localStorage.removeItem("tsToken");
+  localStorage.removeItem("tsAppEmail");
+  localStorage.removeItem("cache_" + EMAIL);
   location.reload();
 }
 (function () {
-  var saved = "";
-  try { saved = localStorage.getItem("tsAppEmail") || ""; } catch (x) {}
-  if (saved) startApp(saved); else document.getElementById("gate").style.display = "flex";
+  var saved = localStorage.getItem("tsAppEmail");
+  if (saved && localStorage.getItem("tsToken")) startApp(saved);
+  else document.getElementById("gate").style.display = "flex";
 })();
 </script>
 <script>
 function initGoogle() {
-  if (localStorage.getItem("tsAppEmail")) return;
+  if (localStorage.getItem("tsToken")) return;
   google.accounts.id.initialize({
     client_id: "567925868040-kv22o4qhj5rmreiaka4odpth50v99ndf.apps.googleusercontent.com",
     callback: function (res) {
-      var p = JSON.parse(atob(res.credential.split(".")[1].replace(/-/g, "+").replace(/_/g, "/")));
-      document.getElementById("gmail").value = p.email;
-      tryGate();
+      callApi("login", [res.credential]).then(function (d) {
+        localStorage.setItem("tsToken", d.token);
+        localStorage.setItem("tsAppEmail", d.email);
+        startApp(d.email);
+      }, function (e) { alert(e.message); });
     }
   });
   google.accounts.id.renderButton(document.getElementById("gbtn"), { theme: "outline", size: "large", width: 300 });
