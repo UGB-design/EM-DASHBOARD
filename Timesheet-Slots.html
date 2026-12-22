@@ -425,7 +425,11 @@ function syncDraft() {
         if (json === null && !Object.keys(DR).length) return;
     if (json === null || localStorage.getItem("dirty_" + key)) { saveDR(); return; }
     DR = JSON.parse(json || "{}");
-    D.rows.forEach(function (r) { if (r[7] === "Done") delete DR[r[0]]; });
+  var stale = false;
+D.rows.forEach(function (r) {
+  if (r[7] === "Done" && DR[r[0]]) { delete DR[r[0]]; stale = true; }
+});
+if (stale) saveDR();   // sheet se bhi purana draft hata do
     try { localStorage.setItem(key, JSON.stringify(DR)); } catch (e) {}
     render();
     if (typeof updateDraftNote === "function") updateDraftNote();
