@@ -399,14 +399,54 @@ var D = {rows:[], types:[], tasks:[], clients:[], slots:[], slotMins:{}}, page =
 var curStaff = "", LSK = "", busy = {}, SEL = {}, OPT = {}, EDIT = {};
 
 /* ---------- Draft save (browser localStorage) ---------- */
-function saveDR() { try { localStorage.setItem(LSK, JSON.stringify(DR)); } catch (e) {} }
+var syncT = null, draftVer = 0;
+
+function saveDR() {
+  try { localStorage.setItem(LSK, JSON.stringify(DR)); localStorage.setItem("dirty_" + LSK, "1"); } catch (e) {}
+  draftVer++;
+  if (typeof updateDraftNote === "function") updateDraftNote();
+  clearTimeout(syncT);
+  syncT = setTimeout(pushDraft, 2000);
+}
+
+function pushDraft() {
+  if (!D.name) return;
+  var key = LSK, ver = draftVer;
+  google.script.run.withSuccessHandler(function () {
+    if (ver === draftVer) localStorage.removeItem("dirty_" + key);
+  }).saveDraft(D.name, JSON.stringify(DR));
+}
+
+function syncDraft() {
+  if (!D.name) return;
+  var key = LSK, ver = draftVer;
+  google.script.run.withSuccessHandler(function (json) {
+    if (key !== LSK || ver !== draftVer || popId || tpopId) return;
+        if (json === null && !Object.keys(DR).length) return;
+    if (json === null || localStorage.getItem("dirty_" + key)) { saveDR(); return; }
+    DR = JSON.parse(json || "{}");
+    D.rows.forEach(function (r) { if (r[7] === "Done") delete DR[r[0]]; });
+    try { localStorage.setItem(key, JSON.stringify(DR)); } catch (e) {}
+    render();
+    if (typeof updateDraftNote === "function") updateDraftNote();
+  }).getDraft(D.name);
+}
 function loadDR() { try { return JSON.parse(localStorage.getItem(LSK) || "{}") || {}; } catch (e) { return {}; } }
 function cleanOldDrafts() {
   try {
+    var mine = LSK.slice(0, LSK.lastIndexOf("_") + 1), unsaved = false;
     for (var i = localStorage.length - 1; i >= 0; i--) {
       var k = localStorage.key(i);
-      if (k && k.indexOf("ts_") === 0 && k !== LSK) localStorage.removeItem(k);
+      if (k && k !== LSK && k.indexOf(mine) === 0) {
+        var old = JSON.parse(localStorage.getItem(k) || "{}");
+        for (var id in old) if (!DR[id]) DR[id] = old[id];
+        if (localStorage.getItem("dirty_" + k)) unsaved = true;
+        localStorage.removeItem(k);
+        localStorage.removeItem("dirty_" + k);
+      }
     }
+    localStorage.setItem(LSK, JSON.stringify(DR));
+    if (unsaved) localStorage.setItem("dirty_" + LSK, "1");
   } catch (e) {}
 }
 function errMsg(e) { return (e && e.message) ? e.message : (typeof e === "string" ? e : "Server busy"); }
@@ -445,6 +485,7 @@ function load(asStaff) {
     if (!fT.value) fT.value = d.todayIso;
     fill("fType", d.types, "All Work Types");
        render();
+        syncDraft();
   }
   if (!asStaff) {
     try {
@@ -488,7 +529,12 @@ function typeOpts(sel) {
   }).join("");
 }
 
-function dr(id, k, v) { (DR[id] = DR[id] || {})[k] = v; saveDR(); }
+function dr(id, k, v) {
+  var o = DR[id] = DR[id] || {};
+  if (v === "" && !o[k]) return;   // kuch badla nahi, to save mat karo
+  o[k] = v;
+  saveDR();
+}
 
 function place(p, el) {
   var rc = el.getBoundingClientRect();
