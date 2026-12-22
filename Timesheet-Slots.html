@@ -846,26 +846,22 @@ function render() {
   document.getElementById("tb").innerHTML = view.length ? view.map(function (r) {
     var id = esc(r[0]), isDone = r[7] === "Done", client, type, task, action, selc = "";
     var d = DR[r[0]] || {};
-    if (isDone) {
-      var nc = String(r[4]).split(", ").length;
-      client = nc > 1 ? numList(r[4], ", ") : esc(r[4]);
-      type = nc > 1 ? numList(r[5], ", ") : esc(r[5]);
-            if (EDIT[r[0]] !== undefined) {
-        // edit mode
-        if (nc > 1) {
-          var parts = String(r[6]).split(" | "), eh = "";
-          parts.forEach(function (x, i) {
-            eh += '<div style="margin-bottom:4px">' + (i + 1) + '. <input class="editbox" style="width:85%" data-ei="' + i + '" value="' + esc(EDIT[r[0]][i] != null ? EDIT[r[0]][i] : x) + '"></div>';
-          });
-          task = eh;
-        } else {
-          task = '<input class="editbox" data-ei="0" value="' + esc(EDIT[r[0]][0] != null ? EDIT[r[0]][0] : r[6]) + '">';
-        }
+     if (isDone) {
+      var nc = String(r[4]).split(", ").length, ed = EDIT[r[0]];
+      if (ed) {
+        var line = function (f) { return ed.map(function (x) { return '<div style="margin-bottom:4px">' + f(x) + '</div>'; }).join(""); };
+        var on = function (x, key) { return ' data-i="' + ed.indexOf(x) + '" data-k="' + key + '" oninput="setEd(\'' + id + '\',this)"'; };
+        client = line(function (x) { return '<input class="editbox" style="min-width:200px" list="edclients" value="' + esc(x.c) + '"' + on(x, "c") + '>'; }) +
+          '<datalist id="edclients">' + D.clients.map(function (c) { return '<option value="' + esc(c) + '">'; }).join("") + '</datalist>';
+        type = line(function (x) { return '<select' + on(x, "w") + '>' + typeOpts(x.w) + '</select>'; });
+        task = line(function (x) { return '<input class="editbox" value="' + esc(x.k) + '"' + on(x, "k") + '>'; });
         action = '<button class="btn" id="sv_' + id + '" onclick="saveEdit(\'' + id + '\')">Save</button> ' +
                  '<button class="btn2" onclick="cancelEdit(\'' + id + '\')">Cancel</button>';
-            } else {
+      } else {
+        client = nc > 1 ? numList(r[4], ", ") : esc(r[4]);
+        type = nc > 1 ? numList(r[5], ", ") : esc(r[5]);
         task = nc > 1 ? numList(r[6], " | ") : esc(r[6]);
-               action = (r[10] === D.todayIso && r[5] !== "LUNCH BREAK")
+        action = (r[10] === D.todayIso && r[5] !== "LUNCH BREAK")
           ? '<button class="btn3" onclick="startEdit(\'' + id + '\')">Edit</button>' : "";
       }
     } else {
@@ -1074,42 +1070,47 @@ function bulkDone() {
     load(curStaff);      // data sync; draft + selection bache rehte hain
   }).markDoneBulk(items);
 }
-/* ---------- Edit task description (sirf aaj ki date) ---------- */
+/* ---------- Edit row (sirf aaj ki date) ---------- */
 function startEdit(id) {
   var r = rowById(id);
   if (!r || r[10] !== D.todayIso) { toast("Only today's entries can be edited."); return; }
-  EDIT[id] = String(r[6]).split(" | ");
+  var c = String(r[4]).split(", "), many = c.length > 1;
+  var w = many ? String(r[5]).split(", ") : [r[5]], k = many ? String(r[6]).split(" | ") : [r[6]];
+  EDIT[id] = c.map(function (x, i) { return { c: x, old: x, w: w[i] || "", k: k[i] || "" }; });
   render();
 }
+function setEd(id, el) { EDIT[id][el.dataset.i][el.dataset.k] = el.value; }
 function cancelEdit(id) { delete EDIT[id]; render(); }
 
 function saveEdit(id) {
   if (busy[id]) return;
-  var r = rowById(id);
-  if (!r) return;
-  var inputs = document.querySelectorAll('#tb input.editbox'), vals = [];
-  // sirf is row ke inputs lene ke liye: row ka tr dhundho
-  var btn = document.getElementById("sv_" + id), tr = btn.closest("tr");
-  tr.querySelectorAll("input.editbox").forEach(function (x) { vals.push(x.value.trim().toUpperCase()); });
-  for (var i = 0; i < vals.length; i++) {
-    if (!vals[i]) { toast("Task Description cannot be empty."); return; }
-    if (vals[i].indexOf(" | ") >= 0) { toast("Please do not use ' | ' in the task."); return; }
+  var r = rowById(id), ed = EDIT[id];
+  if (!r || !ed) return;
+  var c = [], w = [], k = [];
+  for (var i = 0; i < ed.length; i++) {
+    var typed = ed[i].c.trim().toUpperCase();
+    var name = D.clients.concat(ed[i].old).filter(function (x) { return String(x).toUpperCase() === typed; })[0];
+    var task = ed[i].k.trim().toUpperCase();
+    if (!name) { toast("Please select a client from the list."); return; }
+    if (c.indexOf(name) >= 0) { toast("The same client is selected twice."); return; }
+    if (!ed[i].w || ed[i].w === "LUNCH BREAK") { toast("Please select a Work Type."); return; }
+    if (!task || task.indexOf("|") >= 0) { toast("Please enter a task without the | symbol."); return; }
+    c.push(name); w.push(ed[i].w); k.push(task);
   }
-  var newTask = vals.join(" | ");
+  var btn = document.getElementById("sv_" + id);
   busy[id] = true; btn.disabled = true; btn.innerText = "Saving...";
   google.script.run.withSuccessHandler(function (res) {
     busy[id] = false;
     if (res.ok) {
-      r[6] = newTask;
+      r[4] = c.join(", "); r[5] = w.join(", "); r[6] = k.join(" | ");
       delete EDIT[id];
-      render(); toast(res.msg || "Task description updated.");
-    } else {
-      btn.disabled = false; btn.innerText = "Save"; toast(res.msg);
-    }
-  }).withFailureHandler(function (e) {
+      render();
+    } else { btn.disabled = false; btn.innerText = "Save"; }
+    toast(res.msg);
+  }).withFailureHandler(function () {
     busy[id] = false; btn.disabled = false; btn.innerText = "Save";
     toast("Server busy. Please try again.");
-  }).editTask(id, newTask);
+  }).editRow(id, c.join(", "), w.join(", "), k.join(" | "));
 }
 var toastT = null;
 function toast(m, ms) {
