@@ -246,12 +246,32 @@ header{padding-top:50px!important}
 .more.open .menu{display:block}
 .menu button{background:#fff;white-space:nowrap;padding:10px 16px;font-size:13px}
 .menu button:hover{background:#eef4ff}
+  #bellWrap{position:absolute;top:52px;right:14px;z-index:80;text-align:left}
+#bellBtn{position:relative;background:#fff;border:1px solid #99cfc8;border-radius:50%;width:40px;height:40px;padding:0;font-size:19px}
+#bellCount{display:none;position:absolute;top:-5px;right:-5px;background:#dc2626;color:#fff;font-size:11px;font-weight:700;border-radius:99px;padding:1px 6px}
+#remPanel{display:none;position:absolute;right:0;top:46px;width:360px;max-height:65vh;overflow-y:auto;background:#fff;border:2px solid #0b5f5c;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.25);color:#0f1b33;font-size:14px}
+.rhead{padding:10px 14px;background:#0b5f5c;color:#fff;font-weight:700;position:sticky;top:0}
+.rhead span{cursor:pointer;margin-right:10px}
+.rsum{display:flex;justify-content:space-between;padding:13px 14px;border-bottom:1px solid #e5e7eb;cursor:pointer;font-weight:600}
+.rsum:hover{background:#eef7f7}
+.rsum b{color:#dc2626}
+.ritem{padding:9px 14px;border-bottom:1px solid #e5e7eb}
+.ritem small{display:block;color:#6b7280;margin-top:2px}
+@media (max-width:800px){
+  #bellWrap{position:relative;top:0;right:0;display:inline-block;margin-bottom:6px}
+  #remPanel{position:fixed;left:8px;right:8px;top:90px;width:auto}
+}
+@media print{#bellWrap{display:none!important}}
 </style>
 </head>
 <body>
 <div id="gate"><div class="gcard"><h2>Sign in</h2><p>Sign in with your work Google account.</p><input type="email" id="gmail" placeholder="you@ugbolmalassociates.com" autocomplete="email" onkeydown="if(event.key==='Enter')tryGate()"><div id="gerr">Please enter a valid email address.</div><button onclick="tryGate()">Continue</button><div id="gbtn" style="margin-top:12px;display:flex;justify-content:center"></div></div></div>
 <header>
   <div class="userbox" style="margin-right:200px"><div class="user" id="who">Loading...</div><button class="btn2" onclick="signOut()" style="padding:3px 12px;font-size:12px">Sign out</button></div>
+   <div id="bellWrap">
+    <button id="bellBtn" title="Reminders" onclick="toggleRem()">&#128276;<span id="bellCount"></span></button>
+    <div id="remPanel"></div>
+  </div>
   <h1>UMESH BOLMAL &amp; ASSOCIATES</h1>
   <div class="sub">Chartered Accountants</div>
 </header>
@@ -1122,10 +1142,74 @@ function loadAnnouncements() {
     }).join('<span style="color:#d97706">|</span>');
   }).withFailureHandler(function () {}).getAnnouncements();
 }
+/* ---------- Reminders (bell) ---------- */
+var REM = null, REM_ERR = "", remView = "";
+var REM_NAMES = { fms: "FMS", checklist: "Checklist", delegation: "Delegation" };
+
+function loadReminders() {
+  google.script.run.withSuccessHandler(function (d) {
+    REM = d; REM_ERR = ""; drawRem();
+  }).withFailureHandler(function (e) {
+    REM_ERR = errMsg(e); drawRem();
+  }).getReminders();
+}
+
+function toggleRem() {
+  var p = document.getElementById("remPanel");
+  if (p.style.display === "block") { p.style.display = "none"; return; }
+  remView = ""; p.style.display = "block";
+  drawRem(); loadReminders();
+}
+
+function openRem(k) { remView = k; drawRem(); }
+
+function drawRem() {
+  var total = REM ? REM.fms.length + REM.checklist.length + REM.delegation.length : 0;
+  var badge = document.getElementById("bellCount");
+  badge.innerText = total;
+  badge.style.display = total ? "block" : "none";
+
+  var h = "";
+  if (REM_ERR) h = '<div class="ritem">Error: ' + esc(REM_ERR) + '</div>';
+  if (!REM) {
+    h = h || '<div class="ritem">Loading...</div>';
+  } else if (!remView) {
+    h += '<div class="rhead">Pending Reminders</div>';
+    Object.keys(REM_NAMES).forEach(function (k) {
+      h += '<div class="rsum" onclick="openRem(\'' + k + '\')"><span>' + REM_NAMES[k] +
+           '</span><b>' + REM[k].length + ' &rsaquo;</b></div>';
+    });
+  } else {
+    h += '<div class="rhead"><span onclick="openRem(\'\')">&#8592; Back</span>' +
+         REM_NAMES[remView] + ' (' + REM[remView].length + ')</div>';
+    var list = REM[remView].slice();
+    if (remView === "fms") list.sort(function (a, b) { return a.title.localeCompare(b.title); });
+    var lastClient = null;
+    list.forEach(function (x) {
+      if (remView === "fms") {
+        if (x.title !== lastClient) h += '<div class="ritem" style="background:#eef7f7"><b>' + esc(x.title) + '</b></div>';
+        lastClient = x.title;
+        h += '<div class="ritem">' + esc(x.sub) + '<small>' + esc(x.date) + '</small></div>';
+      } else {
+        h += '<div class="ritem">' + esc(x.title) + '<small>' + esc(x.sub) + ' | ' + esc(x.date) + '</small></div>';
+      }
+    });
+    if (!list.length) h += '<div class="ritem">No pending task.</div>';
+  }
+  document.getElementById("remPanel").innerHTML = h;
+}
+
+document.addEventListener("mousedown", function (e) {
+  if (!document.getElementById("bellWrap").contains(e.target))
+    document.getElementById("remPanel").style.display = "none";
+});
+setInterval(function () { if (EMAIL) loadReminders(); }, 5 * 60 * 1000);
+
 function startApp(email) {
   EMAIL = email;
   document.getElementById("gate").style.display = "none";
   loadAnnouncements();
+  loadReminders();
   load();
 }
 function tryGate() {
