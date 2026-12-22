@@ -262,6 +262,7 @@ header{padding-top:50px!important}
   #remPanel{position:fixed;left:8px;right:8px;top:90px;width:auto}
 }
 @media print{#bellWrap{display:none!important}}
+  @media print{#dnote{display:none!important}}
 </style>
 </head>
 <body>
@@ -401,10 +402,23 @@ var curStaff = "", LSK = "", busy = {}, SEL = {}, OPT = {}, EDIT = {};
 /* ---------- Draft save (browser localStorage) ---------- */
 var syncT = null, draftVer = 0;
 
+function draftNote(text, color) {
+  var n = document.getElementById("dnote");
+  if (!n) {
+    n = document.createElement("div");
+    n.id = "dnote";
+    n.style.cssText = "position:fixed;left:14px;bottom:70px;z-index:61;padding:8px 14px;border-radius:99px;color:#fff;font-size:13px;font-weight:600;box-shadow:0 2px 8px rgba(0,0,0,.25)";
+    document.body.appendChild(n);
+  }
+  n.style.display = text ? "block" : "none";
+  n.style.background = color || "";
+  n.textContent = text;
+}
+
 function saveDR() {
   try { localStorage.setItem(LSK, JSON.stringify(DR)); localStorage.setItem("dirty_" + LSK, "1"); } catch (e) {}
   draftVer++;
-  if (typeof updateDraftNote === "function") updateDraftNote();
+  draftNote("Saving draft...", "#d97706");
   clearTimeout(syncT);
   syncT = setTimeout(pushDraft, 2000);
 }
@@ -413,10 +427,15 @@ function pushDraft() {
   if (!D.name) return;
   var key = LSK, ver = draftVer;
   google.script.run.withSuccessHandler(function () {
-    if (ver === draftVer) localStorage.removeItem("dirty_" + key);
+    if (ver !== draftVer) return;
+    localStorage.removeItem("dirty_" + key);
+    draftNote(Object.keys(DR).length ? "Draft saved \u2713" : "", "#15803d");
+  }).withFailureHandler(function () {
+    if (ver !== draftVer) return;
+    draftNote("Draft not saved. Retrying...", "#b91c1c");
+    syncT = setTimeout(pushDraft, 10000);
   }).saveDraft(D.name, JSON.stringify(DR));
 }
-
 function syncDraft() {
   if (!D.name) return;
   var key = LSK, ver = draftVer;
@@ -851,7 +870,8 @@ function render() {
       if (ed) {
         var line = function (f) { return ed.map(function (x) { return '<div style="margin-bottom:4px">' + f(x) + '</div>'; }).join(""); };
         var on = function (x, key) { return ' data-i="' + ed.indexOf(x) + '" data-k="' + key + '" oninput="setEd(\'' + id + '\',this)"'; };
-        client = line(function (x) { return '<input class="editbox" style="min-width:200px" list="edclients" value="' + esc(x.c) + '"' + on(x, "c") + '>'; }) +
+       client = line(function (x) { return '<input class="editbox" style="min-width:200px" list="edclients" placeholder="Search client.." value="' + esc(x.c) + '"' + on(x, "c") +
+  ' onfocus="this.dataset.p=this.value;this.value=\'\'" onblur="if(!this.value){this.value=this.dataset.p;setEd(\'' + id + '\',this)}">'; }) +
           '<datalist id="edclients">' + D.clients.map(function (c) { return '<option value="' + esc(c) + '">'; }).join("") + '</datalist>';
         type = line(function (x) { return '<select' + on(x, "w") + '>' + typeOpts(x.w) + '</select>'; });
         task = line(function (x) { return '<input class="editbox" value="' + esc(x.k) + '"' + on(x, "k") + '>'; });
