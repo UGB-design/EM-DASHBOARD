@@ -1229,7 +1229,7 @@ function startApp(email) {
   EMAIL = email;
   document.getElementById("gate").style.display = "none";
   loadAnnouncements();
-  loadReminders();
+    setTimeout(loadReminders, 4000);
   load();
 }
 function tryGate() {
