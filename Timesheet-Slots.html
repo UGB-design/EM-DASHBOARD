@@ -525,11 +525,16 @@ function draftNote(text, color) {
     clearTimeout(n.t);
   if (text.indexOf("Draft saved") === 0) n.t = setTimeout(function () { n.style.display = "none"; }, 15000);
 }
-
+function hasDraft() {
+  return Object.keys(DR).some(function (id) {
+    var d = DR[id] || {};
+    return d.c || d.t || d.k;
+  });
+}
 function saveDR() {
   try { localStorage.setItem(LSK, JSON.stringify(DR)); localStorage.setItem("dirty_" + LSK, "1"); } catch (e) {}
   draftVer++;
-  draftNote("Saving draft...", "#d97706");
+  draftNote(hasDraft() ? "Saving draft..." : "", "#d97706");
   clearTimeout(syncT);
   syncT = setTimeout(pushDraft, 2000);
 }
@@ -540,7 +545,7 @@ function pushDraft() {
   google.script.run.withSuccessHandler(function () {
     if (ver !== draftVer) return;
     localStorage.removeItem("dirty_" + key);
-    draftNote(Object.keys(DR).length ? "Draft saved \u2713" : "", "#15803d");
+        draftNote(hasDraft() ? "Draft saved \u2713" : "", "#15803d");
   }).withFailureHandler(function () {
     if (ver !== draftVer) return;
     draftNote("Draft not saved. Retrying...", "#b91c1c");
