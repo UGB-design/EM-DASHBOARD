@@ -294,6 +294,29 @@ header{padding-top:50px!important}
   .srow select{flex:1 0 100%}
   #selbar{flex-wrap:wrap;gap:8px}
 }
+  #bellBtn{width:auto;height:46px;border-radius:12px;padding:0 10px;display:flex;align-items:center;gap:8px;font-size:28px;box-shadow:0 2px 8px rgba(0,0,0,.12)}
+#bellBtn::after{content:"";width:7px;height:7px;border-right:2px solid #0f1b33;border-bottom:2px solid #0f1b33;transform:rotate(45deg);margin-top:-4px}
+#bellCount{top:-8px;right:auto;left:30px;font-size:13px;padding:2px 7px}
+#remPanel{width:500px;max-width:95vw;top:56px;max-height:none;overflow:hidden;border-radius:14px}
+#remPanel .rhead{display:flex;justify-content:space-between;align-items:center;font-size:16px;padding:12px 16px;position:static}
+#remPanel .rhead span{cursor:default;margin:0}
+.rx{background:none;color:#fff;font-size:18px;padding:0 4px}
+.rtabs{display:flex;gap:6px;flex-wrap:wrap;padding:10px 12px;border-bottom:1px solid #e5e7eb}
+.rtab{background:#fff;border:1px solid #d5dbe3;border-radius:99px;padding:5px 11px;font-size:12px;font-weight:600;color:#0f1b33}
+.rtab.on{background:#86e0b4;border-color:#34b37e}
+.rlist{max-height:340px;overflow-y:auto;overscroll-behavior:contain}
+.rlist.big{max-height:65vh}
+.rcard{display:flex;align-items:center;gap:12px;margin:0 12px;padding:10px 4px;border-bottom:1px solid #e5e7eb}
+.rcard svg{flex:none}
+.rtext{flex:1;min-width:0;word-break:break-word;font-weight:700}
+.rtext small{display:block;font-weight:400;color:#4b5563;margin-top:2px}
+.rdate{flex:none;display:flex;align-items:center;gap:5px;background:#fee2e2;color:#b91c1c;border-radius:8px;padding:5px 9px;font-size:12px;font-weight:700}
+.rfoot{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px 16px;border-top:1px solid #e5e7eb}
+.rlink{background:none;color:#0b5f5c;font-weight:700;padding:0}
+.rfill{background:#0b5f5c;color:#fff;font-weight:700;padding:9px 16px}
+@media (max-width:800px){
+  #remPanel{left:8px;right:8px;top:90px;width:auto;max-width:none}
+}
 </style>
 </head>
 <body>
@@ -1311,48 +1334,68 @@ function toggleRem() {
 }
 
 function openRem(k) { remView = k; drawRem(); }
+function closeRem() { document.getElementById("remPanel").style.display = "none"; }
+
+var remBig = false;
+function toggleRemBig() { remBig = !remBig; remView = ""; drawRem(); }
+
+function goTimesheet() {
+  closeRem();
+  document.getElementById("fStatus").value = "Pending";
+  page = 0; render();
+  document.querySelector(".tablebox").scrollIntoView({ behavior: "smooth" });
+}
+
+var ICON_DOC = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#374151" stroke-width="1.8"><path d="M6 3h9l4 4v14H6zM14 3v5h5M9 12h7M9 16h7"/></svg>';
+var ICON_CAL = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M4 5h16v16H4zM4 10h16M8 2v6M16 2v6"/></svg>';
+
+function remCard(k, x) {
+  var title = x.title, sub = x.sub;
+  if (k === "timesheet") { title = "Time Slot: " + x.title; sub = "Timesheet entry pending"; }
+  if (k === "fms") sub = "Step: " + x.sub;
+  if (k === "checklist") sub = "Department: " + x.sub;
+  return '<div class="rcard">' + ICON_DOC + '<div class="rtext">' + esc(title) + '<small>' + esc(sub) +
+    '</small></div><span class="rdate">' + ICON_CAL + esc(x.date) + '</span></div>';
+}
 
 function drawRem() {
-  var total = 0;
-  if (REM) Object.keys(REM_NAMES).forEach(function (k) { total += (REM[k] || []).length; });
+  var keys = Object.keys(REM_NAMES), total = 0;
+  if (REM) keys.forEach(function (k) { total += (REM[k] || []).length; });
   var badge = document.getElementById("bellCount");
   badge.innerText = total;
   badge.style.display = total ? "block" : "none";
 
-  var h = "";
-  if (REM_ERR) h = '<div class="ritem">Unable to load reminders. Please try again.<small>' + esc(REM_ERR) + '</small></div>';
+  var old = document.getElementById("rlist");
+  var keep = old && old.getAttribute("data-v") === remView ? old.scrollTop : 0;
+
+  var h = '<div class="rhead"><span>&#128276; Reminders &amp; Pending Tasks (' + total + ')</span>' +
+          '<button class="rx" title="Close" onclick="closeRem()">&#10005;</button></div>';
+  if (REM_ERR) h += '<div class="ritem">Unable to load reminders. Please try again.<small>' + esc(REM_ERR) + '</small></div>';
 
   if (!REM) {
-    h = h || '<div class="ritem">Loading your reminders...</div>';
-  } else if (!remView) {
-    h += '<div class="rhead">Pending Tasks</div>';
-    Object.keys(REM_NAMES).forEach(function (k) {
-      h += '<div class="rsum" onclick="openRem(\'' + k + '\')"><span>' + REM_NAMES[k] +
-           '</span><b>' + (REM[k] || []).length + ' Pending &rsaquo;</b></div>';
-    });
-    if (!total) h += '<div class="ritem">You have no pending tasks. Well done!</div>';
+    if (!REM_ERR) h += '<div class="ritem">Loading your reminders...</div>';
   } else {
-    var list = (REM[remView] || []).slice();
-    h += '<div class="rhead"><span onclick="openRem(\'\')">&#8592; Back</span>' +
-         REM_NAMES[remView] + ' (' + list.length + ' Pending)</div>';
-    if (remView === "fms") list.sort(function (a, b) { return a.title.localeCompare(b.title); });
-    var lastClient = null;
-    list.forEach(function (x) {
-      if (remView === "timesheet") {
-        h += '<div class="ritem">Time Slot: ' + esc(x.title) + '<small>Please fill in your timesheet for this slot.</small></div>';
-      } else if (remView === "fms") {
-        if (x.title !== lastClient) h += '<div class="ritem" style="background:#eef7f7"><b>Client: ' + esc(x.title) + '</b></div>';
-        lastClient = x.title;
-        h += '<div class="ritem">Step: ' + esc(x.sub) + '<small>Planned Date: ' + esc(x.date) + '</small></div>';
-      } else {
-        var info = remView === "checklist" ? "Department: " + x.sub : x.sub;
-        var label = remView === "checklist" ? "Planned Date: " : "Due Date: ";
-        h += '<div class="ritem">' + esc(x.title) + '<small>' + esc(info) + ' | ' + label + esc(x.date) + '</small></div>';
-      }
+    var tab = function (k, label, n) {
+      return '<button class="rtab' + (remView === k ? " on" : "") + '" onclick="openRem(\'' + k + '\')">' + label + ' (' + n + ')</button>';
+    };
+    h += '<div class="rtabs">' + tab("", "All", total) +
+      keys.map(function (k) { return tab(k, REM_NAMES[k], (REM[k] || []).length); }).join("") + '</div>';
+
+    var cards = "";
+    (remView ? [remView] : keys).forEach(function (k) {
+      var list = (REM[k] || []).slice();
+      if (k === "fms") list.sort(function (a, b) { return a.title.localeCompare(b.title); });
+      list.forEach(function (x) { cards += remCard(k, x); });
     });
-    if (!list.length) h += '<div class="ritem">There are no pending ' + REM_NAMES[remView] + ' tasks.</div>';
+    h += '<div class="rlist' + (remBig ? " big" : "") + '" id="rlist" data-v="' + remView + '">' +
+      (cards || '<div class="ritem">You have no pending tasks here.</div>') + '</div>';
+    h += '<div class="rfoot"><button class="rlink" onclick="toggleRemBig()">' +
+      (remBig ? "Show Less" : "View All Tasks &rarr;") +
+      '</button><button class="rfill" onclick="goTimesheet()">Fill Timesheet</button></div>';
   }
   document.getElementById("remPanel").innerHTML = h;
+  var now = document.getElementById("rlist");
+  if (now) now.scrollTop = keep;
 }
 document.addEventListener("mousedown", function (e) {
   if (!document.getElementById("bellWrap").contains(e.target))
