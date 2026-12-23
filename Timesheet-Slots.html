@@ -1357,7 +1357,26 @@ function remCard(k, x) {
   return '<div class="rcard">' + ICON_DOC + '<div class="rtext">' + esc(title) + '<small>' + esc(sub) +
     '</small></div><span class="rdate">' + ICON_CAL + esc(x.date) + '</span></div>';
 }
+var FMS_LINK = "https://datastudio.google.com/embed/reporting/b8cb5428-6c70-42f2-ba91-70fc3a64da3d/page/qzoyF";
+var CHECKLIST_LINKS = {
+  "shrikant@ugbolmalassociates.com": "https://datastudio.google.com/embed/reporting/4cda92f7-d4f2-4e26-aef9-78ecfa1056c9/page/4poqF",
+  "jayashree@ugbolmalassociates.com": "https://datastudio.google.com/embed/reporting/ca85a84c-0ebe-4ff1-b3db-90f09f27680d/page/bow7F"
+};
 
+function remLink(url, label) {
+  return '<a class="rfill" style="text-decoration:none;border-radius:8px;font-size:14px" target="_blank" rel="noopener" href="' +
+         url + '">' + label + '</a>';
+}
+
+function remAction() {
+  if (remView === "timesheet") return '<button class="rfill" onclick="goTimesheet()">Fill Timesheet</button>';
+  if (remView === "fms") return remLink(FMS_LINK, "Open FMS");
+  if (remView === "checklist") {
+    var url = CHECKLIST_LINKS[String(EMAIL).toLowerCase()];
+    return url ? remLink(url, "Open Checklist") : "";
+  }
+  return "";
+}
 function drawRem() {
   var keys = Object.keys(REM_NAMES), total = 0;
   if (REM) keys.forEach(function (k) { total += (REM[k] || []).length; });
@@ -1388,10 +1407,11 @@ function drawRem() {
       list.forEach(function (x) { cards += remCard(k, x); });
     });
     h += '<div class="rlist' + (remBig ? " big" : "") + '" id="rlist" data-v="' + remView + '">' +
-      (cards || '<div class="ritem">You have no pending tasks here.</div>') + '</div>';
+      if (remView === "delegation")
+      h += '<div class="ritem" style="background:#fdf0d5;font-weight:600">Once your task is completed, please contact the Office EA.</div>';
     h += '<div class="rfoot"><button class="rlink" onclick="toggleRemBig()">' +
       (remBig ? "Show Less" : "View All Tasks &rarr;") +
-      '</button><button class="rfill" onclick="goTimesheet()">Fill Timesheet</button></div>';
+      '</button>' + remAction() + '</div>';
   }
   document.getElementById("remPanel").innerHTML = h;
   var now = document.getElementById("rlist");
