@@ -1161,7 +1161,7 @@ function quickDone(id) {
 }
 
 function bulkDone() {
-  if (busy.bulk) return;
+  if (busy.bulk) { toast("Previous rows are still saving. Please wait."); return; }
   if (!selIds().length) { toast("Please select at least one row."); return; }
   var items = [], lunchDays = {};
   for (var i = 0; i < D.rows.length; i++) {
@@ -1176,30 +1176,61 @@ function bulkDone() {
     }
     items.push(p.item);
   }
+
+  // Screen par turant Completed dikhao
   busy.bulk = true;
-  var bb = document.getElementById("bulkBtn"), label = "Mark Selected as Done";
-  bb.disabled = true; bb.innerText = "Saving " + items.length + " rows...";
+  var old = {};
+  items.forEach(function (it) {
+    var r = rowById(it.id);
+    old[it.id] = r.slice();
+    r[4] = it.client; r[5] = it.type; r[6] = it.task; r[7] = "Done";
+    busy[it.id] = true;
+    delete SEL[it.id];
+  });
+  render();
+  draftNote("Saving " + items.length + " rows... please don't close the page", "#d97706");
+
+  function restore(id) {
+    for (var i = 0; i < D.rows.length; i++) {
+      if (D.rows[i][0] === id && old[id]) { D.rows[i] = old[id]; SEL[id] = 1; }
+    }
+  }
+  function release() {
+    busy.bulk = false;
+    items.forEach(function (it) { busy[it.id] = false; });
+    draftNote("");
+  }
+
+  // Asli save background mein
   google.script.run.withSuccessHandler(function (res) {
-    busy.bulk = false; bb.disabled = false; bb.innerText = label;
-    if (!res.ok) { toast(res.msg, 5000); return; }
+    release();
+    if (!res.ok) {
+      items.forEach(function (it) { restore(it.id); });
+      render(); toast(res.msg, 6000); return;
+    }
     var okN = 0, bad = [];
     res.results.forEach(function (x) {
-      if (x.ok) {
-        applyDone(x.row);
-        delete DR[x.id]; delete SEL[x.id]; okN++;
-      } else {
+      if (x.ok) { applyDone(x.row); delete DR[x.id]; okN++; }
+      else {
+        restore(x.id);
         var rr = rowById(x.id);
         bad.push((rr ? rr[3] : x.id) + ": " + x.msg);
       }
     });
     saveDR(); render();
-    toast(okN + " row(s) marked as Done." + (bad.length ? " Could not save: " + bad.join(" | ") : ""), bad.length ? 8000 : 3500);
-  }).withFailureHandler(function (e) {
-    busy.bulk = false; bb.disabled = false; bb.innerText = label;
+    toast(okN + " row(s) saved." + (bad.length ? " Could not save: " + bad.join(" | ") : ""), bad.length ? 8000 : 3500);
+  }).withFailureHandler(function () {
+    release();
+    items.forEach(function (it) { restore(it.id); });
+    render();
     toast("The server is busy. Checking the latest status...", 3500);
-    load(curStaff);      // data sync; draft + selection bache rehte hain
+    load(curStaff);
   }).markDoneBulk(items);
 }
+
+window.addEventListener("beforeunload", function (e) {
+  if (busy.bulk) { e.preventDefault(); e.returnValue = ""; }
+});
   function openEPop(id, i) {
   var p = document.getElementById("epop");
   if (!p) {
