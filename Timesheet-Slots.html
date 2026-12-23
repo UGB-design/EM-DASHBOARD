@@ -369,6 +369,9 @@ header{padding-top:50px!important}
 .card:nth-child(1)::before{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2315803d' stroke-width='2'><circle cx='12' cy='12' r='10'/><path d='M7 12l3 3 7-7'/></svg>")}
 .card:nth-child(3)::before{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232563eb' stroke-width='2'><circle cx='12' cy='12' r='10'/><path d='M12 6v6h5'/></svg>")}
 .card:nth-child(4)::before{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236d28d9' stroke-width='2'><path d='M6 3h12M6 21h12M7 3c0 5 5 6 5 9s-5 4-5 9M17 3c0 5-5 6-5 9s5 4 5 9'/></svg>")}
+#topRight #bellCount{top:0;left:18px;min-width:18px;height:18px;line-height:14px;padding:0 4px;font-size:11px;text-align:center;border:2px solid #fff}
+#rangeBox{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid #d5dbe3;border-radius:8px;padding:7px 10px}
+.bar #rangeBox input{border:0;background:transparent;padding:0;font-size:13px;font-weight:700;width:125px;cursor:pointer}
 </style>
 </head>
 <body>
@@ -1543,31 +1546,33 @@ function initGoogle() {
   top.appendChild(pill);
   document.querySelector("header").prepend(top);
 
-  // Date range + filter row
-  var bar = document.querySelector(".bar");
-  var box = el("div", "rangeBox"), btn = el("button", "rangeBtn"), panel = el("div", "rangePanel");
-  panel.appendChild($("fFrom").parentNode);
-  panel.appendChild($("fTo").parentNode);
-  box.appendChild(btn);
-  box.appendChild(panel);
+  // Date range: From aur To ek hi box ke andar
+  var bar = document.querySelector(".bar"), box = el("div", "rangeBox");
+  var from = $("fFrom"), to = $("fTo"), oldFrom = from.parentNode, oldTo = to.parentNode;
+  var dash = el("span");
+  dash.textContent = "\u2013";
+  box.append(from, dash, to);
+  oldFrom.remove();
+  oldTo.remove();
+  [from, to].forEach(function (i) {
+    i.title = i === from ? "From date" : "To date";
+    i.onclick = function () { try { i.showPicker(); } catch (e) {} };
+  });
+
   [$("adminStaff"), box, $("fType"), $("fStatus"), $("fSearch"), $("fOpt").parentNode,
    el("span", "", "bsep"), $("vrBtn"), bar.querySelector('[onclick="printTable()"]'),
    bar.querySelector('[onclick="openAddClient()"]'), $("acBox")
   ].forEach(function (x) { bar.appendChild(x); });
-  $("vrBtn").innerHTML = "&#128202; View Report";
+  $("vrBtn").textContent = "View Report";
 
-  function toggle(id) { $(id).style.display = $(id).style.display === "block" ? "none" : "block"; }
-  btn.onclick = function () { toggle("rangePanel"); };
-  $("profBtn").onclick = function () { toggle("profMenu"); };
+  $("profBtn").onclick = function () {
+    $("profMenu").style.display = $("profMenu").style.display === "block" ? "none" : "block";
+  };
   document.addEventListener("mousedown", function (e) {
-    if (!box.contains(e.target)) panel.style.display = "none";
     if (!prof.contains(e.target)) $("profMenu").style.display = "none";
   });
 
-  function nice(v) { return v ? v.split("-").reverse().join(" - ") : "dd - mm - yyyy"; }
-
   function refresh() {
-    btn.textContent = "\uD83D\uDCC5  " + nice($("fFrom").value) + "  \u2013  " + nice($("fTo").value) + "  \u25BE";
     var who = $("who"), parts = who.textContent.split(" | ");
     if (parts.length === 2 && !who.querySelector("b")) {
       var n = el("b"), s = el("span", "", "sp"), m = el("span", "", "em");
@@ -1575,7 +1580,7 @@ function initGoogle() {
       who.textContent = "";
       who.append(n, s, m);
     }
-    $("profName").textContent = who.querySelector("b") ? parts[0] : who.textContent;
+    $("profName").textContent = who.querySelector("b") ? who.querySelector("b").textContent : who.textContent;
     $("profIni").textContent = (who.textContent.trim()[0] || "U").toUpperCase();
     Array.prototype.forEach.call($("tb").rows, function (r) {
       if (r.cells.length < 3) return;
