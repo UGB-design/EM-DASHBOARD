@@ -317,6 +317,58 @@ header{padding-top:50px!important}
 @media (max-width:800px){
   #remPanel{left:8px;right:8px;top:90px;width:auto;max-width:none}
 }
+  /* ===== New top bar & filter row ===== */
+#topRight{position:absolute;top:10px;right:14px;display:flex;align-items:center;gap:10px;z-index:80}
+#topRight .userbox{position:static!important;padding:0!important}
+#topRight .userbox > button{display:none}
+#who .em{font-weight:400}
+.trpill{display:flex;align-items:center;gap:4px;background:#fff;border:1px solid #d5dbe3;border-radius:99px;padding:3px 8px}
+#topRight #bellWrap{position:relative;top:0;right:0;margin:0}
+#topRight #bellBtn{border:0;box-shadow:none;background:none;width:34px;height:34px;padding:0;font-size:0;justify-content:center}
+#topRight #bellBtn::before{content:"";width:22px;height:22px;background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230f1b33' stroke-width='2'><path d='M6 16V10a6 6 0 0 1 12 0v6l2 2H4zM10 21h4'/></svg>") center/contain no-repeat}
+#topRight #bellBtn::after{display:none}
+#topRight #bellCount{top:-4px;left:18px;font-size:10px;padding:0 5px}
+#profBtn{background:none;padding:0;display:flex;align-items:center;gap:5px;font-size:12px}
+#profBtn i{font-style:normal;width:30px;height:30px;border-radius:50%;background:#0b5f5c;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px}
+#profMenu,#rangePanel{display:none;position:absolute;background:#fff;border:1px solid #d5dbe3;border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.18);padding:12px;z-index:90}
+#profMenu{right:0;top:46px;white-space:nowrap;text-align:left;font-size:13px}
+#profMenu button{width:100%;margin-top:10px;background:#fee2e2;color:#b91c1c;font-weight:700}
+#rangeBox{position:relative}
+#rangeBtn{background:#fff;border:1px solid #d5dbe3;font-weight:700;padding:8px 12px;white-space:nowrap}
+#rangePanel{left:0;top:44px}
+#rangePanel label{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:4px 0}
+.bsep{width:2px;height:30px;background:#cbd5e1;margin:0 4px}
+
+@media screen and (min-width:801px){
+  body::before{content:"";position:absolute;top:0;left:0;width:200px;height:105px;pointer-events:none;background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 126'><path d='M0 0H90L0 95Z' fill='%23004d4a'/><path d='M135 0H180L122 58H77Z' fill='%23004d4a'/><path d='M190 0H232L190 42H148Z' fill='%23d4a12a'/></svg>") no-repeat;background-size:contain}
+  header{padding-top:8px!important;min-height:0}
+  header h1{margin:0;font-size:32px}
+  header .sub{font-size:21px}
+  .card{grid-template-columns:44px 1fr;padding:10px 24px}
+  .card::before{height:44px}
+  .bar{background:#fff;border:1px solid #d5e5e3;border-radius:12px;padding:10px;gap:10px}
+  .bar select,.bar input{font-size:13px;font-weight:600}
+  .bar input[type=text]{flex:1 1 150px;max-width:230px;min-width:140px}
+  td{padding:3px 12px}
+  td select,td input.cbox{padding-top:4px!important;padding-bottom:4px!important}
+  td .btn[id^="b_"],.btn3{padding:4px 14px;font-size:13px}
+  .pill.Pending,.pill.Done{padding:3px 14px;border-radius:99px;font-size:13px}
+  .pill.Pending{background:#ffefc2;border:1px solid #f8d57e;color:#b45309}
+  .pill.Done{background:#dcfce7;border:1px solid #86efac}
+}
+@media (max-width:1500px){
+  #who .sp{display:none}
+  #who .em{display:block;font-size:11px}
+}
+@media (max-width:800px){
+  #topRight{position:static;justify-content:center;flex-wrap:wrap;margin-bottom:8px}
+  .bsep{display:none}
+}
+@media print{#topRight,body::before{display:none!important}}
+
+.card:nth-child(1)::before{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2315803d' stroke-width='2'><circle cx='12' cy='12' r='10'/><path d='M7 12l3 3 7-7'/></svg>")}
+.card:nth-child(3)::before{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232563eb' stroke-width='2'><circle cx='12' cy='12' r='10'/><path d='M12 6v6h5'/></svg>")}
+.card:nth-child(4)::before{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236d28d9' stroke-width='2'><path d='M6 3h12M6 21h12M7 3c0 5 5 6 5 9s-5 4-5 9M17 3c0 5-5 6-5 9s5 4 5 9'/></svg>")}
 </style>
 </head>
 <body>
@@ -867,7 +919,7 @@ function getList() {
       fr = document.getElementById("fFrom").value, to = document.getElementById("fTo").value;
   return D.rows.filter(function (r) {
     return r[3] && (!st || r[7] === st) && (!ty || String(r[5]).split(", ").indexOf(ty) >= 0) &&
-           (!q || r[4].toLowerCase().indexOf(q) >= 0) &&
+                    (!q || [r[4], r[6], (DR[r[0]] || {}).c, (DR[r[0]] || {}).k].join(" ").toLowerCase().indexOf(q) >= 0) &&
            (so || r[7] === "Done" || !isOpt(r[3])) &&
            (r[7] !== "Done" || r[10] === D.todayIso) &&          // purane dino ke Done rows nahi dikhane
            (!fr || r[10] >= fr) && (!to || r[10] <= to);
@@ -1470,5 +1522,71 @@ function initGoogle() {
 }
 </script>
 <script src="https://accounts.google.com/gsi/client" onload="initGoogle()" async></script>
+  <script>
+(function () {
+  function el(tag, id, cls) {
+    var e = document.createElement(tag);
+    if (id) e.id = id;
+    if (cls) e.className = cls;
+    return e;
+  }
+  function $(id) { return document.getElementById(id); }
+
+  // Top right: name, bell, profile
+  var top = el("div", "topRight"), pill = el("div", "", "trpill"), prof = el("div");
+  prof.style.position = "relative";
+  prof.innerHTML = '<button id="profBtn" title="Profile"><i id="profIni">U</i>&#9662;</button>' +
+    '<div id="profMenu"><div id="profName"></div><button onclick="signOut()">Sign out</button></div>';
+  top.appendChild(document.querySelector(".userbox"));
+  pill.appendChild($("bellWrap"));
+  pill.appendChild(prof);
+  top.appendChild(pill);
+  document.querySelector("header").prepend(top);
+
+  // Date range + filter row
+  var bar = document.querySelector(".bar");
+  var box = el("div", "rangeBox"), btn = el("button", "rangeBtn"), panel = el("div", "rangePanel");
+  panel.appendChild($("fFrom").parentNode);
+  panel.appendChild($("fTo").parentNode);
+  box.appendChild(btn);
+  box.appendChild(panel);
+  [$("adminStaff"), box, $("fType"), $("fStatus"), $("fSearch"), $("fOpt").parentNode,
+   el("span", "", "bsep"), $("vrBtn"), bar.querySelector('[onclick="printTable()"]'),
+   bar.querySelector('[onclick="openAddClient()"]'), $("acBox")
+  ].forEach(function (x) { bar.appendChild(x); });
+  $("vrBtn").innerHTML = "&#128202; View Report";
+
+  function toggle(id) { $(id).style.display = $(id).style.display === "block" ? "none" : "block"; }
+  btn.onclick = function () { toggle("rangePanel"); };
+  $("profBtn").onclick = function () { toggle("profMenu"); };
+  document.addEventListener("mousedown", function (e) {
+    if (!box.contains(e.target)) panel.style.display = "none";
+    if (!prof.contains(e.target)) $("profMenu").style.display = "none";
+  });
+
+  function nice(v) { return v ? v.split("-").reverse().join(" - ") : "dd - mm - yyyy"; }
+
+  function refresh() {
+    btn.textContent = "\uD83D\uDCC5  " + nice($("fFrom").value) + "  \u2013  " + nice($("fTo").value) + "  \u25BE";
+    var who = $("who"), parts = who.textContent.split(" | ");
+    if (parts.length === 2 && !who.querySelector("b")) {
+      var n = el("b"), s = el("span", "", "sp"), m = el("span", "", "em");
+      n.textContent = parts[0]; s.textContent = " | "; m.textContent = parts[1];
+      who.textContent = "";
+      who.append(n, s, m);
+    }
+    $("profName").textContent = who.querySelector("b") ? parts[0] : who.textContent;
+    $("profIni").textContent = (who.textContent.trim()[0] || "U").toUpperCase();
+    Array.prototype.forEach.call($("tb").rows, function (r) {
+      if (r.cells.length < 3) return;
+      var d = r.cells[1].firstChild, t = r.cells[2].firstChild;
+      if (d) d.nodeValue = d.nodeValue.replace(/-/g, " ");
+      if (t) t.nodeValue = t.nodeValue.replace("-", " \u2013 ");
+    });
+  }
+  new MutationObserver(refresh).observe($("tb"), { childList: true });
+  refresh();
+})();
+</script>
 </body>
 </html>
