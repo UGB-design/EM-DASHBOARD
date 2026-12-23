@@ -1406,8 +1406,9 @@ function drawRem() {
       if (k === "fms") list.sort(function (a, b) { return a.title.localeCompare(b.title); });
       list.forEach(function (x) { cards += remCard(k, x); });
     });
-    h += '<div class="rlist' + (remBig ? " big" : "") + '" id="rlist" data-v="' + remView + '">' +
-      if (remView === "delegation")
+      h += '<div class="rlist' + (remBig ? " big" : "") + '" id="rlist" data-v="' + remView + '">' +
+      (cards || '<div class="ritem">You have no pending tasks here.</div>') + '</div>';
+    if (remView === "delegation")
       h += '<div class="ritem" style="background:#fdf0d5;font-weight:600">Once your task is completed, please contact the Office EA.</div>';
     h += '<div class="rfoot"><button class="rlink" onclick="toggleRemBig()">' +
       (remBig ? "Show Less" : "View All Tasks &rarr;") +
