@@ -245,6 +245,8 @@ body.att-only .wrap > div:first-of-type { display: none !important; }
 
 @media(max-width:900px){#balanceCards,#deductionCards,#otCards{grid-template-columns:repeat(3,1fr);}}
 @media(max-width:640px){#balanceCards,#deductionCards,#otCards{grid-template-columns:repeat(2,1fr);}}
+ #balanceCards{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))!important;}
+#balanceCards .card:nth-child(6){--c:#0891b2;}
 </style>
 </head>
 <body>
@@ -326,7 +328,7 @@ body.att-only .wrap > div:first-of-type { display: none !important; }
       <div class="tablewrap">
         <table>
           <thead><tr>
-            <th>Employee</th><th>Total Paid Leave</th><th>Used</th><th>Balance</th>
+<th>Employee</th><th>Total Paid Leave</th><th>Earned Leave</th><th>Used</th><th>Balance</th>
             <th>Half Day</th><th>Unpaid</th><th>Leave Year</th>
           </tr></thead>
          <tbody id="balanceBody"></tbody>
@@ -1273,6 +1275,7 @@ function renderBalanceCards(){
     const my = rows[0];
     wrap.innerHTML = `
       <div class="card"><div class="eyebrow">Total Paid Leave</div><div class="num blue">${my["Total_Paid_Leave"] ?? 0}</div><div class="sub">allotted${yearFilter ? " " + yearFilter : " this year"}</div></div>
+            <div class="card"><div class="eyebrow">Earned Leave</div><div class="num green">${Number(my["Earned_Leave"]) || 0}</div><div class="sub">overtime leave</div></div>
       <div class="card"><div class="eyebrow">Used</div><div class="num amber">${my["Used_Paid_Leave"] ?? 0}</div><div class="sub">days used</div></div>
       <div class="card"><div class="eyebrow">Balance</div><div class="num green">${my["Balance_Leaves"] ?? 0}</div><div class="sub">days remaining</div></div>
       <div class="card"><div class="eyebrow">Half Day</div><div class="num amber">${my["HalfDay_Count"] ?? 0}</div><div class="sub">half-day leaves</div></div>
@@ -1537,7 +1540,7 @@ function renderBalance(filterText=""){
   }
 
   if(rows.length===0){
-    body.innerHTML = `<tr><td colspan="7"><div class="empty"><b>No leave balance data</b></div></td></tr>`;
+    body.innerHTML = `<tr><td colspan="8"><div class="empty"><b>No leave balance data</b></div></td></tr>`;
     renderBalancePagination(0);
     return;
   }
@@ -1548,7 +1551,7 @@ function renderBalance(filterText=""){
     tr.innerHTML = `
       <td><div class="person"><div class="avatar" style="background:${colorFor(displayName)}">${initials(displayName)}</div>
         <div class="name">${displayName}</div></div></td>
-      <td class="num-cell">${r["Total_Paid_Leave"] ?? 0}</td>
+      <td class="num-cell">${Number(r["Earned_Leave"]) || 0}</td>
       <td class="num-cell">${r["Used_Paid_Leave"] ?? 0}</td>
       <td class="num-cell" style="font-weight:700;">${r["Balance_Leaves"] ?? 0}</td>
       <td class="num-cell">${r["HalfDay_Count"] ?? 0}</td>
