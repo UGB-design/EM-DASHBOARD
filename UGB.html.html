@@ -1313,6 +1313,7 @@ function renderBalanceCards(){
   wrap.innerHTML = `
     <div class="card"><div class="eyebrow">Pending Request</div><div class="num amber">${pendingRequest}</div><div class="sub">awaiting approval · ${yearFilter}</div></div>
     <div class="card"><div class="eyebrow">Total Paid Balance</div><div class="num green">${totalPaidBalance}</div><div class="sub">days remaining · ${yearFilter}</div></div>
+        <div class="card"><div class="eyebrow">Total Earned Leave</div><div class="num green">${sum("Earned_Leave")}</div><div class="sub">overtime leave · ${yearFilter}</div></div>
     <div class="card"><div class="eyebrow">Total Paid Leave Used</div><div class="num blue">${totalPaidLeaveUsed}</div><div class="sub">days used · ${yearFilter}</div></div>
     <div class="card"><div class="eyebrow">Half Day</div><div class="num amber">${halfDay}</div><div class="sub">half-day leaves · ${yearFilter}</div></div>
     <div class="card"><div class="eyebrow">Unpaid Leave</div><div class="num red">${unpaidLeave}</div><div class="sub">unpaid days · ${yearFilter}</div></div>
