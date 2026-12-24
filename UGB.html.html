@@ -1551,6 +1551,7 @@ function renderBalance(filterText=""){
     tr.innerHTML = `
       <td><div class="person"><div class="avatar" style="background:${colorFor(displayName)}">${initials(displayName)}</div>
         <div class="name">${displayName}</div></div></td>
+              <td class="num-cell">${r["Total_Paid_Leave"] ?? 0}</td>
       <td class="num-cell">${Number(r["Earned_Leave"]) || 0}</td>
       <td class="num-cell">${r["Used_Paid_Leave"] ?? 0}</td>
       <td class="num-cell" style="font-weight:700;">${r["Balance_Leaves"] ?? 0}</td>
