@@ -372,6 +372,9 @@ header{padding-top:50px!important}
 #topRight #bellCount{top:0;left:18px;min-width:18px;height:18px;line-height:14px;padding:0 4px;font-size:11px;text-align:center;border:2px solid #fff}
 #rangeBox{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid #d5dbe3;border-radius:8px;padding:7px 10px}
 .bar #rangeBox input{border:0;background:transparent;padding:0;font-size:13px;font-weight:700;width:125px;cursor:pointer}
+  .rtabs{flex-wrap:nowrap;overflow-x:auto;gap:4px}
+.rtab{flex:none;white-space:nowrap;padding:5px 8px;font-size:11.5px}
+@media (min-width:801px){ #remPanel{width:600px} }
 </style>
 </head>
 <body>
@@ -1475,7 +1478,7 @@ function goDraft() {
 }
 
 function remAction() {
-  if (remView === "draft") return '<button class="rfill" onclick="goDraft()">Open Drafts</button>';
+  if (remView === "draft") return (REM.draft || []).length ? '<button class="rfill" onclick="goDraft()">Open Drafts</button>' : "";
   if (remView === "timesheet") return '<button class="rfill" onclick="goTimesheet()">Fill Timesheet</button>';
   if (remView === "fms") return remLink(FMS_LINK, "Open FMS");
   if (remView === "checklist") {
@@ -1517,7 +1520,7 @@ function drawRem() {
       h += '<div class="ritem" style="background:#fdf0d5;border-left:5px solid #d97706;color:#92400e;font-size:14px;font-weight:700">' +
            '&#9888; Delegation Tasks: Once Your Delegation Task Is Completed, Please Contact The Office EA.</div>';
     h += '<div class="rlist' + (remBig ? " big" : "") + '" id="rlist" data-v="' + remView + '">' +
-      (cards || '<div class="ritem">You have no pending tasks here.</div>') + '</div>';
+      (cards || '<div class="ritem">' + (remView === "draft" ? "No saved drafts. Empty slots are shown under Timesheet." : "You have no pending tasks here.") + '</div>') + '</div>';
     h += '<div class="rfoot"><button class="rlink" onclick="toggleRemBig()">' +
       (remBig ? "Show Less" : "View All Tasks &rarr;") +
       '</button>' + remAction() + '</div>';
