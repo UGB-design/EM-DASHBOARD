@@ -1397,7 +1397,7 @@ function loadAnnouncements() {
 }
 /* ---------- Reminders (bell) ---------- */
 var REM = null, REM_ERR = "", remView = "";
-var REM_NAMES = { timesheet: "Timesheet", fms: "FMS", checklist: "Checklist", delegation: "Delegation" };
+var REM_NAMES = { draft: "Draft Pending", timesheet: "Timesheet", fms: "FMS", checklist: "Checklist", delegation: "Delegation" };
 
 var remBusy = false, remAgain = false;
 
@@ -1442,6 +1442,7 @@ var ICON_CAL = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stro
 
 function remCard(k, x) {
   var title = x.title, sub = x.sub;
+    if (k === "draft") { title = "Time Slot: " + x.title; sub = "Not marked as Done" + (x.sub ? " - " + x.sub : ""); }
   if (k === "timesheet") { title = "Time Slot: " + x.title; sub = "Timesheet entry pending"; }
   if (k === "fms") sub = "Step: " + x.sub;
   if (k === "checklist") sub = "Department: " + x.sub;
@@ -1459,7 +1460,22 @@ function remLink(url, label) {
          url + '">' + label + '</a>';
 }
 
+function goDraft() {
+  var x = (REM.draft || [])[0];
+  if (!x) return;
+  closeRem();
+  document.getElementById("fFrom").value = x.iso;
+  document.getElementById("fTo").value = D.todayIso;
+  document.getElementById("fOpt").checked = true;
+  document.getElementById("fStatus").value = "Pending";
+  document.getElementById("fType").value = "";
+  document.getElementById("fSearch").value = "";
+  showRow(x.id);
+  document.querySelector(".tablebox").scrollIntoView({ behavior: "smooth" });
+}
+
 function remAction() {
+  if (remView === "draft") return '<button class="rfill" onclick="goDraft()">Open Drafts</button>';
   if (remView === "timesheet") return '<button class="rfill" onclick="goTimesheet()">Fill Timesheet</button>';
   if (remView === "fms") return remLink(FMS_LINK, "Open FMS");
   if (remView === "checklist") {
